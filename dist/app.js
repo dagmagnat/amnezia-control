@@ -18,7 +18,7 @@ const powerIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const pendingAccess=new Set();
 Object.assign(en,{
  clientDns:'DNS for all exported configurations',
- clientDnsHelp:'Comma-separated IPv4 addresses. Leave empty to preserve profile DNS. Reimport existing device configurations to apply changes. A second address does not guarantee strict failover order.',
+ clientDnsHelp:'Comma-separated IPv4 addresses. Use two addresses for AmneziaVPN. Leave empty to preserve profile DNS. Reimport existing device configurations to apply changes. A second address does not guarantee strict failover order.',
  internalDns:'Internal DNS on this server',
  internalDnsHelp:'One private IPv4 address outside VPN subnets. Include it in configuration DNS above. Leave empty to disable the resolver.',
  dnsUpstreams:'Upstream DNS for the server resolver',
