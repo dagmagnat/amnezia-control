@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Amnezia Control</title><link rel="icon" type="image/x-icon" href="/favicon.ico?v=1"><link rel="stylesheet" href="styles.css?v=072-3"></head>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Amnezia Control</title><link rel="icon" type="image/x-icon" href="/favicon.ico?v=1"><link rel="stylesheet" href="styles.css?v=072-dns"></head>
 <body>
 <section id="startupScreen" class="startup-screen" aria-live="polite"><div class="startup-content"><span id="startupSpinner" class="startup-spinner" aria-hidden="true"></span><p id="startupLabel" data-i18n="startupLoading">Загрузка панели…</p><p id="startupError" class="startup-error" role="alert"></p><button id="retryStartup" type="button" hidden data-i18n="startupRetry">Повторить</button></div></section>
 <section id="loginScreen" class="login" hidden><form id="loginForm" class="card login-card"><div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>amnezia</b><small>CONTROL</small></div><h1 data-i18n="signIn">Вход в панель</h1><p data-i18n="localPanel">Управление VPN на вашем сервере</p><label><span data-i18n="username">Логин</span><input name="username" autocomplete="username" required></label><label><span data-i18n="password">Пароль</span><input name="password" type="password" autocomplete="current-password" required></label><p id="loginError" role="alert"></p><button class="primary" data-i18n="signIn">Войти</button><select id="loginLanguage" aria-label="Language"><option value="ru">Русский (Russian)</option><option value="en">English (Английский)</option></select></form></section>
@@ -62,6 +62,12 @@
     <h2 data-i18n="settingsVpnHeading">VPN и язык</h2>
     <label><span data-i18n="vpnHost">Общий IP или домен VPN</span><input name="vpn_host" placeholder="vpn.example.com"></label>
     <p class="muted settings-help" data-i18n="settingsVpnAddressHelp"></p>
+    <label><span data-i18n="clientDns">DNS во всех выдаваемых конфигурациях</span><input name="client_dns" placeholder="10.77.0.1, 8.8.8.8" maxlength="200"></label>
+    <p class="muted settings-help" data-i18n="clientDnsHelp">IPv4 через запятую. Пустое поле сохраняет DNS исходного профиля. Для уже импортированных на телефонах конфигов потребуется повторный импорт. Второй адрес не гарантирует строгий порядок переключения.</p>
+    <label><span data-i18n="internalDns">Внутренний DNS на этом сервере</span><input name="dns_internal" placeholder="10.77.0.1" maxlength="15"></label>
+    <p class="muted settings-help" data-i18n="internalDnsHelp">Один частный IPv4 вне подсетей VPN. Добавьте этот адрес в DNS конфигураций выше. Пустое поле выключает резолвер.</p>
+    <label><span data-i18n="dnsUpstreams">Внешние DNS для серверного резолвера</span><input name="dns_upstreams" placeholder="1.1.1.1, 8.8.8.8" maxlength="200" required></label>
+    <p id="dnsStatus" class="muted settings-help" role="status" aria-live="polite"></p>
     <label><span data-i18n="language">Язык</span><select name="language"><option value="ru">Русский (Russian)</option><option value="en">English (Английский)</option></select></label>
    </section>
    <section class="card settings-card">
@@ -151,7 +157,7 @@
  </form>
  <p id="restoreApplyError" class="error-text" role="alert"></p>
 </dialog>
-<script src="app.js?v=072-3"></script>
+<script src="app.js?v=072-dns"></script>
 </body></html>
 
 

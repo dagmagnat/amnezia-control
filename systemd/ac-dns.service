@@ -1,0 +1,20 @@
+[Unit]
+Description=Amnezia Control internal DNS
+After=network-online.target amnezia-control.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/amnezia-control
+EnvironmentFile=/etc/amnezia-control/panel.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/amnezia-control/.venv/bin/python /opt/amnezia-control/backend/dns_service.py
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=12
+UMask=0077
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

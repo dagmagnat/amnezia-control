@@ -67,6 +67,7 @@ printf '%s' "$PANEL_IP" | "$APP_DIR/.venv/bin/python" -c 'import sys,json;print(
 install -m 644 "$APP_DIR/systemd/amnezia-control.service" /etc/systemd/system/amnezia-control.service
 systemctl daemon-reload
 bash "$APP_DIR/scripts/setup-warp-units.sh"
+bash "$APP_DIR/scripts/setup-dns.sh"
 systemctl enable --now nginx
 export PANEL_DOMAIN PANEL_PORT PANEL_IP
 "$APP_DIR/.venv/bin/python" -c 'import os,json;print(json.dumps(dict(domain=os.environ["PANEL_DOMAIN"],port=int(os.environ["PANEL_PORT"]),ip=os.environ["PANEL_IP"])))' | "$APP_DIR/.venv/bin/python" "$APP_DIR/backend/manage.py" panel

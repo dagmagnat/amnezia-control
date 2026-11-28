@@ -40,7 +40,8 @@ def configuration(con, row, variant_id=0):
         row=dict(row) | {k:variant[k] for k in ('address','profile_id','private_key','public_key','preshared_key')} | {'endpoint':'','config':''}
     profile=con.execute('SELECT * FROM profiles WHERE id=?',(row['profile_id'],)).fetchone()
     if not profile: raise core.Problem('Client VPN profile is missing',409)
-    return state.client_config(row,dict(profile))
+    import client_dns
+    return client_dns.export(con, state.client_config(row,dict(profile)))
 
 
 def add(data):

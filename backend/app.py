@@ -131,6 +131,9 @@ def summary():
             profiles.append({k:v for k,v in p.items() if k!='private_key'} | {'active':not bool(error)})
         events=[dict(r) for r in con.execute('SELECT * FROM events ORDER BY id DESC LIMIT 25')]
         panel={'domain':state.value(con,'panel_domain'),'ip':state.value(con,'panel_ip'),'port':int(state.value(con,'panel_port','8080')),'language':state.value(con,'language','ru'),'vpn_host':state.value(con,'vpn_host')}
+        import client_dns
+        panel.update(client_dns.config(con))
+        panel['dns_status'] = client_dns.status(con)
     return jsonify(clients=clients,profiles=profiles,events=events,panel=panel,
                    capabilities={'wireguard':bool(shutil.which('wg')),'amneziawg':bool(shutil.which('awg')),'generations':GENERATIONS,'client_versions':CLIENT_VERSIONS},
                    version='0.7.2')
@@ -399,6 +402,19 @@ def settings():
     data=body()
     updated={}
     with state.LOCK,state.connection() as con:
+        import client_dns
+        if any(name in data for name in client_dns.DEFAULTS):
+            dns = client_dns.validate(client_dns.config(con) | {
+                name: data[name] for name in client_dns.DEFAULTS if name in data
+            }, [dict(row) for row in con.execute('SELECT * FROM profiles')])
+            if dns['dns_internal'] and os.name == 'posix':
+                if not shutil.which('dnsmasq'):
+                    raise Problem('Install the internal DNS service with scripts/setup-dns.sh first', 503)
+                command('systemctl', 'is-active', 'ac-dns.service')
+                from dns_service import check_address
+                check_address(dns['dns_internal'])
+            for name, value in dns.items():
+                state.put(con, name, value)
         if 'vpn_host' in data:
             from endpoints import change_host
             updated=change_host(con,data['vpn_host'])

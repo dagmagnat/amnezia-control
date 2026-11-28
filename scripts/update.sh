@@ -47,6 +47,7 @@ install -m 644 "$APP_DIR/systemd/amnezia-control.service" /etc/systemd/system/am
 install -m 644 "$APP_DIR/systemd/ac-awg@.service" /etc/systemd/system/ac-awg@.service
 systemctl daemon-reload
 bash "$APP_DIR/scripts/setup-warp-units.sh"
+bash "$APP_DIR/scripts/setup-dns.sh"
 systemctl reset-failed amnezia-control
 systemctl start amnezia-control
 bash "$APP_DIR/scripts/wait-panel.sh"

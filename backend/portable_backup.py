@@ -15,6 +15,7 @@ from contextlib import closing, nullcontext
 import core
 import state
 import warp
+import client_dns
 
 
 FORMAT = 'amnezia-control-portable-v1'
@@ -31,7 +32,7 @@ FIELDS = {
 }
 INTEGERS = {'id', 'port', 'mtu', 'enabled', 'created_at', 'profile_id', 'client_id',
             'quota_bytes', 'used_bytes', 'download_variant_id'}
-SETTINGS = ('language', 'vpn_host', 'next_client_number')
+SETTINGS = ('language', 'vpn_host', 'next_client_number', *client_dns.DEFAULTS)
 STARTERS = {('WireGuard', 'wireguard', 'wg', 'acwg1', 51820),
             ('AmneziaWG 3.1', 'amneziawg', '3.1', 'acawg2', 51821)}
 
@@ -44,6 +45,7 @@ def export():
             for table, fields in FIELDS.items()}
         settings = {name: state.value(con, name) for name in SETTINGS}
         settings['language'] = settings['language'] or 'ru'
+        settings.update(client_dns.config(con))
         warp_config = warp.config()
         if warp.read('restore-pending.json', {}).get('enable') is True:
             warp_config['enabled'] = True
@@ -94,7 +96,12 @@ def validate(data):
             ids.add(row['id'])
 
     settings = data['settings']
-    require(isinstance(settings, dict) and set(settings) == set(SETTINGS))
+    require(isinstance(settings, dict) and set(settings) <= set(SETTINGS)
+            and {'language', 'vpn_host', 'next_client_number'} <= set(settings))
+    for name, default in client_dns.DEFAULTS.items():
+        settings.setdefault(name, default)
+    require(client_dns.validate({name: settings[name] for name in client_dns.DEFAULTS},
+                                data['profiles']) == {name: settings[name] for name in client_dns.DEFAULTS})
     require(all(isinstance(value, str) for value in settings.values()))
     require(settings['language'] in ('ru', 'en'))
     if settings['vpn_host']:

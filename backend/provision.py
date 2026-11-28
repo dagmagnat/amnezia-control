@@ -27,6 +27,9 @@ def create_profile(con, data):
         network=next((ipaddress.ip_network(f'10.77.{i}.0/24') for i in range(1,255) if not any(ipaddress.ip_network(f'10.77.{i}.0/24').overlaps(net) for net in occupied)),None)
         if network is None: raise core.Problem('No free private subnet')
     if network.version!=4 or network.prefixlen!=24 or not network.is_private: raise core.Problem('Use a private IPv4 /24 subnet')
+    internal_dns = state.value(con, 'dns_internal')
+    if internal_dns and ipaddress.ip_address(internal_dns) in network:
+        raise core.Problem('Subnet overlaps the internal DNS address')
     for row in con.execute('SELECT address FROM profiles'):
         if network.overlaps(ipaddress.ip_interface(row['address']).network): raise core.Problem('Subnet overlaps another connection')
     iface=f'ac{b}{n}'; port=core.number(data.get('port'),1024,65535)

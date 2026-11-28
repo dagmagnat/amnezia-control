@@ -16,6 +16,17 @@ const selectedIds=new Set();let visibleClients=[],pendingDeleteIds=[];
 const downloadIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg>';
 const powerIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8m5-5a8 8 0 1 1-10 0"/></svg>';
 const pendingAccess=new Set();
+Object.assign(en,{
+ clientDns:'DNS for all exported configurations',
+ clientDnsHelp:'Comma-separated IPv4 addresses. Leave empty to preserve profile DNS. Reimport existing device configurations to apply changes. A second address does not guarantee strict failover order.',
+ internalDns:'Internal DNS on this server',
+ internalDnsHelp:'One private IPv4 address outside VPN subnets. Include it in configuration DNS above. Leave empty to disable the resolver.',
+ dnsUpstreams:'Upstream DNS for the server resolver',
+ dnsDisabled:'Internal DNS disabled',dnsRunning:'Internal DNS ready',
+ dnsPending:'Applying internal DNS settings…',dnsFailed:'Internal DNS failed. Check the ac-dns service journal.',
+ dnsDegraded:'Internal DNS is running, but upstream queries are failing.',
+ dnsUnavailable:'Internal DNS service is unavailable.'
+});
 const clientSortCycles={
  name:['nameReverse','name'],protocol:['protocol','protocolReverse'],
  traffic:['traffic','trafficReverse'],activity:['online','recent'],
@@ -71,7 +82,17 @@ function render(){
  renderTrafficChoices();$('#navCount').textContent=data.clients.length;$('#totalCount').textContent=data.clients.length;$('#onlineCount').textContent=data.clients.filter(c=>clientState(c)==='online').length;$('#totalUsage').textContent=bytes(data.clients.reduce((sum,c)=>sum+c.used_bytes,0));$('#profileCount').textContent=data.profiles.filter(p=>p.active).length+'/'+data.profiles.length;
  $('#appVersion').textContent=data.version||'';$('#panelAddress').textContent=location.origin;
  if(!$('#accessForm').contains(document.activeElement)){const af=$('#accessForm');af.ip.value=data.panel.ip||((/^\d+\.\d+\.\d+\.\d+$/.test(location.hostname))?location.hostname:'');af.domain.value=data.panel.domain||'';af.port.value=location.port||data.panel.port;}
- if(!$('#settingsForm').contains(document.activeElement))$('#settingsForm').vpn_host.value=data.panel.vpn_host||'';
+ if(!$('#settingsForm').contains(document.activeElement)){
+  const form=$('#settingsForm');
+  form.vpn_host.value=data.panel.vpn_host||'';
+  form.client_dns.value=data.panel.client_dns||'';
+  form.dns_internal.value=data.panel.dns_internal||'';
+  form.dns_upstreams.value=data.panel.dns_upstreams||'1.1.1.1, 8.8.8.8';
+ }
+ const dnsStatus=data.panel.dns_status?.state||'disabled';
+ const dnsLabels={disabled:'dnsDisabled',running:'dnsRunning',pending:'dnsPending',failed:'dnsFailed',degraded:'dnsDegraded',unavailable:'dnsUnavailable'};
+ const dnsRu={disabled:'Внутренний DNS выключен',running:'Внутренний DNS готов',pending:'Применяются настройки DNS…',failed:'Ошибка внутреннего DNS. Проверьте журнал службы ac-dns.',degraded:'DNS работает, но внешние резолверы не отвечают.',unavailable:'Служба внутреннего DNS недоступна.'};
+ $('#dnsStatus').textContent=lang==='ru'?dnsRu[dnsStatus]:t(dnsLabels[dnsStatus]);
  const choices=data.profiles.map(p=>`<option value="${p.id}">${esc(p.name)} · ${p.protocol==='wireguard'?'WireGuard':p.version} / ${p.port}</option>`).join('');
  $$('.profile-select').forEach(select=>{const previous=select.value;if(document.activeElement===select)return;select.innerHTML=choices; if([...select.options].some(o=>o.value===previous))select.value=previous;});
  $('#profileList').innerHTML=data.profiles.length?data.profiles.map(p=>`<article class="card profile-card"><span class="pill ${p.active?'':'off'}">${p.active?t('connected'):t('disconnected')}</span><h2>${esc(p.version==='legacy'?'WireGuard / '+(lang==='ru'?'совместимость':'compatibility'):p.name)}</h2>${p.version==='legacy'?`<p class="legacy-note">${t('legacyNote')}</p>`:''}<p>${esc(p.endpoint)}</p><small>${t('portNote')} <strong>${p.port}/UDP</strong></small><details><summary>${t('advancedSettings')}</summary><small>${esc(p.interface)} · ${esc(p.address)}</small><small>Public key: ${esc(p.public_key)}</small><pre>${esc(p.params==='{}'?'—':JSON.stringify(JSON.parse(p.params),null,2))}</pre><button data-edit-profile="${p.id}">${t('edit')}</button> <button type="button" data-check-endpoint="${p.id}">${t('endpointCheck')}</button></details></article>`).join(''):`<p class="empty">${t('noProfiles')}</p>`;
