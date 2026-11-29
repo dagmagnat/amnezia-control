@@ -258,3 +258,65 @@ body:has(#appShell:not([hidden])){overflow:hidden}
     .table-scroll .row-actions{gap:4px}
     .table-scroll .row-actions .icon-button{width:33px;min-width:33px}
 }
+
+/* Compact administration controls and consistent action rows. */
+.header-actions > button,.header-actions > #connection{
+    height:42px;min-height:42px;display:inline-flex;align-items:center;justify-content:center;
+    line-height:1.2;white-space:nowrap;
+}
+.header-actions > button{padding:0 16px;font-size:14px}
+.header-actions > #connection{padding:0 4px;font-size:12px}
+button.refresh-button,.header-actions > button.refresh-button{
+    width:42px;min-width:42px;height:42px;min-height:42px;padding:0;flex:none;
+}
+.refresh-button svg{display:block;width:20px;height:20px;flex:none}
+.selection-bar{gap:10px;min-height:58px}
+.selection-bar button{
+    height:36px;min-height:36px;padding:0 12px;font-size:12px;line-height:1;
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;
+}
+.selection-bar button > [aria-hidden="true"]{display:inline-grid;place-items:center;width:16px;font-size:17px;line-height:1}
+.selection-bar #selectionCount{display:inline-flex;align-items:center;min-width:100px;min-height:36px;white-space:nowrap}
+.selection-bar button:disabled{cursor:default}
+#settingsPage[data-tab="general"] [data-settings-pane="general"]{
+    grid-template-columns:minmax(0,1fr);gap:12px;
+}
+#settingsPage[data-tab="password"] [data-settings-pane="password"]{display:block;align-self:flex-start}
+#settingsPage .settings-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}
+#settingsPage .settings-field label{margin:0}
+#settingsPage .settings-field label > span{font-size:14px;margin-bottom:6px}
+#settingsPage .settings-field .settings-help{font-size:12px;line-height:1.45;margin:6px 0 0}
+#settingsPage .settings-field .settings-help:empty{display:none}
+#settingsPage .settings-card{padding:20px}
+#settingsPage .settings-actions{margin:0}
+#settingsPage .settings-actions button,#passwordForm button{height:40px;min-height:40px;padding:0 18px;font-size:14px}
+#passwordForm .settings-actions{margin-top:16px}
+#settingsPage[data-tab="backup"] [data-settings-pane="backup"]{align-items:stretch}
+[data-settings-pane="backup"] > .settings-card{display:flex;flex-direction:column;min-height:300px}
+[data-settings-pane="backup"] .button,[data-settings-pane="backup"] button{align-self:flex-start;min-height:40px;font-size:14px}
+[data-settings-pane="backup"] .settings-details{margin-top:auto;padding-top:14px}
+[data-settings-pane="backup"] input[type=file]{min-height:40px;padding:7px;font-size:13px}
+#warpBadge.status-disabled{color:#ffb1c1;background:#ff8da313}
+#warpBadge.status-disabled::before{content:'●';font-size:8px;margin-right:6px}
+@media (min-width:761px) and (max-height:760px){
+    #settingsPage .settings-card{padding:16px}
+    #settingsPage .settings-fields{gap:12px 20px}
+    #settingsPage .settings-card h2{font-size:18px;margin-bottom:12px}
+}
+@media(max-width:760px){
+    .header-actions > #connection{display:none}
+    .header-actions > button,.header-actions > button.refresh-button{height:38px;min-height:38px}
+    .header-actions > button.refresh-button{display:inline-flex;width:38px;min-width:38px}
+    .header-actions > #openCreate{font-size:0;padding-inline:10px;min-width:38px}
+    #settingsPage .settings-fields{grid-template-columns:minmax(0,1fr);gap:12px}
+    #settingsPage .settings-tabs{flex-wrap:wrap}
+    #settingsPage .settings-tabs button{flex:1 1 auto;padding-inline:10px;white-space:nowrap}
+    #settingsPage .settings-card{padding:14px}
+    .selection-bar{gap:7px}
+    .selection-bar #selectionCount{min-width:80px;min-height:34px}
+    .selection-bar button{height:34px;min-height:34px;padding-inline:9px;font-size:11px}
+    .selection-bar button > [aria-hidden="true"]{display:inline-grid}
+    [data-settings-pane="backup"] > .settings-card{min-height:260px}
+}
+
+@media(max-width:760px){.header-actions > #refresh{display:inline-flex}}
