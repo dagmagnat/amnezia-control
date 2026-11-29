@@ -102,7 +102,26 @@ function render(){
 function eventText(message){if(lang==='en')return message;if(message.startsWith('Clients deleted: '))return message.replace('Clients deleted: ','Клиенты удалены: ').replace('; backup:','; копия:');const labels={'Client created: ':'Клиент создан: ','Client updated: ':'Клиент изменён: ','Client deleted: ':'Клиент удалён: ','Client imported: ':'Клиент импортирован: ','VPN profile created: ':'Профиль VPN создан: ','VPN profile updated: ':'Профиль VPN изменён: ','Panel settings updated':'Настройки панели сохранены','Panel installed':'Панель установлена','Existing VPN adopted; server keys preserved':'Существующий VPN принят; серверные ключи сохранены'};for(const [key,value] of Object.entries(labels))if(message.startsWith(key))return value+message.slice(key.length);return message;}
 function clientState(c){if(!c.enabled)return 'disabled';const now=Date.now()/1000;if(c.blocked_reason==='expired'||c.expires_at&&Number(c.expires_at)<=now)return 'expired';if(c.blocked_reason==='quota'||c.quota_bytes&&c.used_bytes>=c.quota_bytes)return 'quota';return c.online?'online':'offline';}
 function matchesStatus(c,filter){const state=clientState(c);if(filter==='all')return true;if(filter==='enabled')return ['online','offline'].includes(state);if(filter==='expiring'){const end=Number(c.expires_at);return c.enabled&&end>Date.now()/1000&&end<=Date.now()/1000+7*86400;}return state===filter;}
-function renderSelection(){const selected=visibleClients.filter(c=>selectedIds.has(c.id)).length;$('#selectAll').checked=visibleClients.length>0&&selected===visibleClients.length;$('#selectAll').indeterminate=selected>0&&selected<visibleClients.length;$('#selectAll').disabled=!visibleClients.length;$('#selectVisible').disabled=!visibleClients.length;$('#selectVisible').setAttribute('aria-pressed',String(visibleClients.length>0&&selected===visibleClients.length));$('#selectVisible').title=t(selected===visibleClients.length&&selected>0?'clearSelection':'selectAll');$('#addVersion').disabled=!data.clients.length;$('#selectionCount').textContent=selectedIds.size?t('selected')+': '+selectedIds.size:'';$('#bulkDelete').disabled=!selectedIds.size;$('#openBulkActions').disabled=!selectedIds.size;$$('[data-select-client]').forEach(el=>{el.checked=selectedIds.has(Number(el.dataset.selectClient));el.closest('tr').classList.toggle('selected-row',el.checked);});}
+function renderSelection(){
+ const selected=visibleClients.filter(c=>selectedIds.has(c.id)).length;
+ const hasSelection=selectedIds.size>0;
+ $('#selectAll').checked=visibleClients.length>0&&selected===visibleClients.length;
+ $('#selectAll').indeterminate=selected>0&&selected<visibleClients.length;
+ $('#selectAll').disabled=!visibleClients.length;
+ $('#selectVisible').disabled=!visibleClients.length;
+ $('#selectVisible').setAttribute('aria-pressed',String(visibleClients.length>0&&selected===visibleClients.length));
+ $('#selectVisible').title=t(selected===visibleClients.length&&selected>0?'clearSelection':'selectAll');
+ for(const id of ['addVersion','openBulkActions','bulkDelete']){
+  $('#'+id).hidden=!hasSelection;
+  $('#'+id).disabled=!hasSelection;
+ }
+ $('#selectionCount').hidden=!hasSelection;
+ $('#selectionCount').textContent=hasSelection?t('selected')+': '+selectedIds.size:'';
+ $$('[data-select-client]').forEach(el=>{
+  el.checked=selectedIds.has(Number(el.dataset.selectClient));
+  el.closest('tr').classList.toggle('selected-row',el.checked);
+ });
+}
 function preferred(c){return (c.versions||[]).find(v=>v.id===(c.download_variant_id||0))||c;}
 function protocolLabel(v){
  return v.version==='legacy'?'WireGuard / legacy':v.protocol==='wireguard'?'WireGuard':'AWG '+v.version;

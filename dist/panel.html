@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Amnezia Control</title><link rel="icon" type="image/x-icon" href="/favicon.ico?v=1"><link rel="stylesheet" href="styles.css?v=072-ui-compact"></head>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Amnezia Control</title><link rel="icon" type="image/x-icon" href="/favicon.ico?v=1"><link rel="stylesheet" href="styles.css?v=073-selection"></head>
 <body>
 <section id="startupScreen" class="startup-screen" aria-live="polite"><div class="startup-content"><span id="startupSpinner" class="startup-spinner" aria-hidden="true"></span><p id="startupLabel" data-i18n="startupLoading">Загрузка панели…</p><p id="startupError" class="startup-error" role="alert"></p><button id="retryStartup" type="button" hidden data-i18n="startupRetry">Повторить</button></div></section>
 <section id="loginScreen" class="login" hidden><form id="loginForm" class="card login-card"><div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>amnezia</b><small>CONTROL</small></div><h1 data-i18n="signIn">Вход в панель</h1><p data-i18n="localPanel">Управление VPN на вашем сервере</p><label><span data-i18n="username">Логин</span><input name="username" autocomplete="username" required></label><label><span data-i18n="password">Пароль</span><input name="password" type="password" autocomplete="current-password" required></label><p id="loginError" role="alert"></p><button class="primary" data-i18n="signIn">Войти</button><select id="loginLanguage" aria-label="Language"><option value="ru">Русский (Russian)</option><option value="en">English (Английский)</option></select></form></section>
@@ -26,7 +26,13 @@
 <option value="statusReverse" data-i18n="sortStatusReverse">Сначала с ограничениями</option>
 <option value="newest" data-i18n="sortNewest">Сначала новые</option>
 </select></div><span class="muted" id="tableCount"></span></div>
-<div class="selection-bar"><button id="selectVisible" type="button"><span class="selection-symbol" aria-hidden="true">☑</span><span data-i18n="selectList">Выбрать всех</span></button><span id="selectionCount" class="muted" role="status" aria-live="polite"></span><button id="addVersion" type="button"><span aria-hidden="true">＋</span><span data-i18n="addVersion">Добавить версию</span></button><button id="openBulkActions" type="button" class="bulk-action-button" disabled><span aria-hidden="true">⚙</span><span data-i18n="bulkActions">Действия</span></button><button id="bulkDelete" type="button" class="danger" disabled data-i18n="deleteSelected">Удалить выбранных</button></div>
+<div class="selection-bar">
+<button id="selectVisible" type="button"><span class="selection-symbol" aria-hidden="true">☑</span><span data-i18n="selectList">Выбрать всех</span></button>
+<button id="openBulkActions" type="button" class="bulk-action-button" hidden disabled><span aria-hidden="true">⚙</span><span data-i18n="bulkActions">Действия</span></button>
+<button id="addVersion" type="button" hidden disabled><span aria-hidden="true">＋</span><span data-i18n="addVersion">Добавить версию</span></button>
+<span id="selectionCount" class="muted" role="status" aria-live="polite" hidden></span>
+<button id="bulkDelete" type="button" class="danger" hidden disabled data-i18n="deleteSelected">Удалить выбранных</button>
+</div>
 <div class="table-scroll"><table><thead><tr><th class="select-cell"><input id="selectAll" type="checkbox" aria-label="Выбрать всех в списке"></th>
 <th class="identity-cell" scope="col"><button type="button" class="client-sort" data-client-sort="name"><span data-i18n="name">Имя</span><span class="sort-arrow" aria-hidden="true">↕</span></button></th>
 <th class="protocol-cell" scope="col"><button type="button" class="client-sort" data-client-sort="protocol"><span data-i18n="protocol">Протокол</span><span class="sort-arrow" aria-hidden="true">↕</span></button></th>
@@ -155,7 +161,7 @@
  </form>
  <p id="restoreApplyError" class="error-text" role="alert"></p>
 </dialog>
-<script src="app.js?v=072-ui-compact"></script>
+<script src="app.js?v=073-selection"></script>
 </body></html>
 
 

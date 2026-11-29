@@ -276,7 +276,8 @@ button.refresh-button,.header-actions > button.refresh-button{
     display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;
 }
 .selection-bar button > [aria-hidden="true"]{display:inline-grid;place-items:center;width:16px;font-size:17px;line-height:1}
-.selection-bar #selectionCount{display:inline-flex;align-items:center;min-width:100px;min-height:36px;white-space:nowrap}
+.selection-bar #selectionCount{display:inline-flex;align-items:center;min-height:36px;white-space:nowrap}
+.selection-bar #selectionCount[hidden]{display:none}
 .selection-bar button:disabled{cursor:default}
 #settingsPage[data-tab="general"] [data-settings-pane="general"]{
     grid-template-columns:minmax(0,1fr);gap:12px;
@@ -313,7 +314,7 @@ button.refresh-button,.header-actions > button.refresh-button{
     #settingsPage .settings-tabs button{flex:1 1 auto;padding-inline:10px;white-space:nowrap}
     #settingsPage .settings-card{padding:14px}
     .selection-bar{gap:7px}
-    .selection-bar #selectionCount{min-width:80px;min-height:34px}
+    .selection-bar #selectionCount{min-height:34px}
     .selection-bar button{height:34px;min-height:34px;padding-inline:9px;font-size:11px}
     .selection-bar button > [aria-hidden="true"]{display:inline-grid}
     [data-settings-pane="backup"] > .settings-card{min-height:260px}
