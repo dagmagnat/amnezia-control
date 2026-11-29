@@ -5,12 +5,67 @@ APP_DIR=/opt/amnezia-control
 WORK=$(mktemp -d /tmp/ac-update.XXXXXX)
 trap 'rm -rf -- "$WORK"' EXIT
 SOURCE=''
-if [[ ${1:-} == --source ]]; then SOURCE=$(realpath "${2:?Source folder required}"); fi
+RELEASE_VERSION=''
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --source) SOURCE=$(realpath "${2:?Source folder required}"); shift 2 ;;
+    --version) RELEASE_VERSION=${2:?Release tag required}; shift 2 ;;
+    *) echo "Unknown argument: $1"; exit 2 ;;
+  esac
+done
+[[ -z $SOURCE || -z $RELEASE_VERSION ]] || { echo 'Use either --source or --version'; exit 2; }
 if [[ -z $SOURCE ]]; then
-  git clone --depth 1 --branch main https://github.com/dagmagnat/amnezia-control.git "$WORK/source"
+  # Download and validate before touching the running panel.
+  python3 - "$WORK/source" "$RELEASE_VERSION" <<'PY_RELEASE'
+import hashlib, io, json, pathlib, re, sys, tarfile, urllib.request
+output = pathlib.Path(sys.argv[1])
+version = sys.argv[2]
+base = 'https://api.github.com/repos/dagmagnat/amnezia-control/releases/'
+if version and not re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+', version):
+    raise ValueError('Expected --version vMAJOR.MINOR.PATCH')
+def download(url, limit):
+    if not url.startswith('https://'):
+        raise ValueError('HTTPS required')
+    request = urllib.request.Request(url, headers={'User-Agent':'Amnezia-Control-updater'})
+    with urllib.request.urlopen(request, timeout=60) as response:
+        data = response.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError('Release file exceeds size limit')
+    return data
+release = json.loads(download(base + ('tags/' + version if version else 'latest'), 2*1024*1024))
+if release['draft'] or release['prerelease']:
+    raise ValueError('Only published stable releases are supported')
+tag = release['tag_name']
+if not re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+', tag):
+    raise ValueError('Invalid release version')
+name = 'amnezia-control-' + tag[1:] + '.tar.gz'
+assets = {a['name']: a['browser_download_url'] for a in release['assets']}
+checks = download(assets['SHA256SUMS'], 65536).decode('ascii')
+expected = dict((line.split()[1],line.split()[0]) for line in checks.splitlines() if line.strip())[name]
+archive = download(assets[name], 100*1024*1024)
+if hashlib.sha256(archive).hexdigest() != expected:
+    raise ValueError('Release SHA-256 mismatch')
+with tarfile.open(fileobj=io.BytesIO(archive), mode='r:gz') as source:
+    members = source.getmembers()
+    if sum(m.size for m in members) > 300*1024*1024 or len(members) > 10000:
+        raise ValueError('Archive exceeds extraction limits')
+    for member in members:
+        path = pathlib.PurePosixPath(member.name)
+        if path.is_absolute() or '..' in path.parts or not (member.isdir() or member.isfile()):
+            raise ValueError('Unsafe release archive entry')
+    output.mkdir(parents=True, exist_ok=False)
+    for member in members:
+        target = output / member.name
+        if member.isdir():
+            target.mkdir(parents=True, exist_ok=True)
+        else:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(source.extractfile(member).read())
+print('Verified release ' + tag)
+PY_RELEASE
   SOURCE=$WORK/source
 fi
-[[ -f $SOURCE/backend/manage.py && -f $SOURCE/dist/app.js ]] || { echo 'Not a complete 0.2 release';exit 1; }
+[[ -f $SOURCE/backend/manage.py && -f $SOURCE/dist/app.js ]] || { echo 'Incomplete release archive';exit 1; }
 apt-get update
 apt-get install -y rsync python3-venv iptables nftables wireguard-tools
 BACKUP_DIR=/root/amnezia-control-backups/$(date +%Y%m%d-%H%M%S)

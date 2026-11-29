@@ -1,7 +1,9 @@
-# Amnezia Control 0.7.2
+# Amnezia Control
 
-- Исправлен исходящий адрес ответов AmneziaWG 3.1 на VPS с несколькими IPv4. Правила автоматически обновляются при смене адресов и UDP-портов.
-- В разделе «Подключения» можно проверить записи DNS и фактический UDP-порт.
-- Переносимая копия сохраняет профили, клиентские версии, ключи, лимиты и настройки WARP. После регистрации WARP на новом сервере можно включить перенесённые настройки одной кнопкой.
-- Серверная копия и обновление используют проверенные снимки SQLite. Архиватор не читает активные логи и сокеты WARP.
-- Включены компактные настройки, вкладка «Копии» и фильтр «Только в сети» в статистике из 0.7.1.
+## 0.7.3
+
+- Stable release downloads with SHA-256 verification before updating.
+- Russian/English concise README; historical notes moved out of the main page.
+- Project banner and release archive validation tests.
+
+[История / History](RELEASE-HISTORY.ru.md) · [Releases](https://github.com/dagmagnat/amnezia-control/releases)
