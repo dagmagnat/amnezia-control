@@ -1,5 +1,12 @@
 # Amnezia Control
 
+## 0.7.4
+
+- Refresh a stale form token once when the administrator is still signed in.
+- Show sign-in on session expiry and reopen pending forms after successful authentication.
+- Keep unfinished forms in the current tab while signing in again.
+- Retain the client controls and table improvements already merged into main.
+
 ## 0.7.3
 
 - Stable release downloads with SHA-256 verification before updating.

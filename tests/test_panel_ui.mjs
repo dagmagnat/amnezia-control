@@ -10,6 +10,79 @@ const state = (enabled, connected, checked_at = 100) => ({
   installed: true, registered: true, config: { enabled }, runtime: { connected, checked_at }
 });
 
+function sessionHarness(responses) {
+  const calls = [];
+  const nodes = new Map();
+  const dialog = { open: true, description: 'Unsubmitted description', close() { this.open = false; } };
+  const context = vm.createContext({
+    FormData, lang: 'ru', csrf: 'stale-token', me: {},
+    $: selector => {
+      if (!nodes.has(selector)) nodes.set(selector, { hidden: false, textContent: '' });
+      return nodes.get(selector);
+    },
+    $$: () => [dialog],
+    fetch: async (url, options) => {
+      calls.push({url, options});
+      const next = responses.shift();
+      assert.ok(next, 'Unexpected additional request');
+      if (next instanceof Error) throw next;
+      return { ok: next.status < 400, status: next.status, json: async () => next.body };
+    }
+  });
+  vm.runInContext(source.slice(source.indexOf('let sessionRefresh='), source.indexOf('function showLogin(')), context);
+  return { context, calls, nodes, dialog };
+}
+
+test('a stale CSRF token is refreshed and the rejected operation is retried once', async () => {
+  const test = sessionHarness([
+    { status: 403, body: { code: 'csrf_invalid' } },
+    { status: 200, body: { authenticated: true, csrf: 'fresh-token' } },
+    { status: 201, body: { created: 1 } }
+  ]);
+  const options = { method: 'POST', body: '{"description":"draft"}' };
+  assert.equal((await test.context.api('clients', options)).created, 1);
+  assert.deepEqual(test.calls.map(call => call.url), ['/api/clients', '/api/me', '/api/clients']);
+  assert.equal(test.calls[2].options.headers['X-CSRF-Token'], 'fresh-token');
+  assert.equal(test.calls[2].options.body, options.body);
+  assert.equal(test.dialog.open, true);
+});
+
+test('an expired session opens sign-in and keeps the unsent form in memory', async () => {
+  const test = sessionHarness([
+    { status: 403, body: { code: 'csrf_invalid' } },
+    { status: 200, body: { authenticated: false, csrf: 'anonymous-token' } }
+  ]);
+  await assert.rejects(test.context.api('clients', {method: 'POST', body: '{}'}), /Войдите снова/);
+  assert.equal(test.calls.length, 2);
+  assert.equal(test.nodes.get('#loginScreen').hidden, false);
+  assert.equal(test.nodes.get('#appShell').hidden, true);
+  assert.equal(test.dialog.open, false);
+  assert.equal(test.dialog.description, 'Unsubmitted description');
+  assert.equal(vm.runInContext('resumeDialogs[0]', test.context), test.dialog);
+});
+
+test('other forbidden responses and network errors never replay a write', async () => {
+  for (const response of [
+    { status: 403, body: { error: 'Incorrect current password' } },
+    { status: 500, body: { error: 'Internal error' } },
+    new Error('Connection interrupted')
+  ]) {
+    const test = sessionHarness([response]);
+    await assert.rejects(test.context.api('clients', { method: 'POST', body: '{}' }));
+    assert.equal(test.calls.length, 1);
+  }
+});
+
+test('repeated token rejection cannot cause an endless retry', async () => {
+  const test = sessionHarness([
+    { status: 403, body: { code: 'csrf_invalid' } },
+    { status: 200, body: { authenticated: true, csrf: 'fresh-token' } },
+    { status: 403, body: { code: 'csrf_invalid', error: 'Session expired' } }
+  ]);
+  await assert.rejects(test.context.api('clients', { method: 'POST', body: '{}' }));
+  assert.equal(test.calls.length, 3);
+});
+
 test('disabled WARP is red even when the underlying client is connected', () => {
   const key = context.warpStatusKey(state(false, true), 101);
   assert.equal(key, 'warpOff');

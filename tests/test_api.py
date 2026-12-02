@@ -61,6 +61,28 @@ class ApiTests(unittest.TestCase):
         self.assertNotIn('private_key',summary['profiles'][0])
         with self.client.get('/') as response: self.assertEqual(response.status_code,200)
         self.assertEqual(self.client.get('/api/missing').status_code,404)
+
+    def test_stale_csrf_is_identified_before_creating_a_client(self):
+        response=self.client.post('/api/clients',json={'profile_id':self.profile['id']},
+                                  headers={'X-CSRF-Token':'stale-token'})
+        self.assertEqual(response.status_code,403)
+        self.assertEqual(response.json['code'],'csrf_invalid')
+        self.assertEqual(self.client.get('/api/clients').json['clients'],[])
+        current=self.client.get('/api/me').json
+        self.assertTrue(current['authenticated'])
+        created=self.client.post('/api/clients',json={'profile_id':self.profile['id']},
+                                 headers={'X-CSRF-Token':current['csrf']})
+        self.assertEqual(created.status_code,201,created.json)
+        self.assertEqual(len(self.client.get('/api/clients').json['clients']),1)
+
+    def test_lost_session_rejects_writes_before_the_handler_runs(self):
+        self.client.delete_cookie('session')
+        response=self.post('clients',{'profile_id':self.profile['id']})
+        self.assertEqual(response.status_code,403)
+        self.assertEqual(response.json['code'],'csrf_invalid')
+        self.assertFalse(self.client.get('/api/me').json['authenticated'])
+        with state.connection() as con:
+            self.assertEqual(con.execute('SELECT count(*) FROM clients').fetchone()[0],0)
     def test_public_landing_and_private_panel_assets(self):
         visitor=web.app.test_client()
         for path in ['/', '/index.html', '/public.css', '/public.js', '/public-icon.svg', '/favicon.ico']:

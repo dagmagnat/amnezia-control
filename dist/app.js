@@ -66,11 +66,56 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function translate(){document.documentElement.lang=lang; $$('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n)); $('#loginLanguage').value=lang; $('#settingsForm [name=language]').value=lang; $('#pageTitle').textContent=t(page==='servers'?'profiles':page==='imports'?'import':page==='docs'?'help':page);$('#clientForm button.primary').textContent=$('#clientForm').elements.id.value?t('save'):t('createAction');$('#logout').title=t('logout');$('#logout').setAttribute('aria-label',t('logout'));$('#accountSettings').setAttribute('aria-label',t('accountSettings'));$('#selectAll').setAttribute('aria-label',t('selectAll'));for(const [id,key] of [['refresh','refresh'],['warpRefresh','warpRefreshStatus']]){const el=$('#'+id);el.title=t(key);el.setAttribute('aria-label',t(key));}$('#search').placeholder=lang==='ru'?'Поиск по имени, описанию, IP':'Search name, description, IP';}
 function toast(message){$('#toast').textContent=message;$('#toast').hidden=false;setTimeout(()=>$('#toast').hidden=true,4000);}
 function error(message){$('#errorBanner').textContent=message;$('#errorBanner').hidden=!message;}
-async function api(path,options={}){
- const headers={'X-CSRF-Token':csrf,...options.headers}; if(options.body && !(options.body instanceof FormData))headers['Content-Type']='application/json';
- const response=await fetch('/api/'+path,{...options,headers}); const payload=await response.json().catch(()=>({error:'Invalid server response'}));
- if(!response.ok){if(response.status===401 && path!=='login'){showLogin();}const err=Error(payload.error||response.statusText);err.status=response.status;throw err;}
- if(payload.csrf)csrf=payload.csrf; return payload;
+let sessionRefresh=null;
+let resumeDialogs=[];
+let signInRequired=false;
+const sessionExpiredMessage=()=>lang==='ru'?'Сессия истекла. Войдите снова. Введённые данные сохранены в этой вкладке.':'Your session expired. Sign in again. Your entries are kept in this tab.';
+async function refreshSession(){
+ if(!sessionRefresh){
+  sessionRefresh=(async()=>{
+   const response=await fetch('/api/me',{cache:'no-store'});
+   if(!response.ok)throw Error(lang==='ru'?'Не удалось проверить сессию. Повторите попытку.':'Could not check your session. Please retry.');
+   const current=await response.json();
+   csrf=current.csrf;
+   return current;
+  })().finally(()=>{sessionRefresh=null;});
+ }
+ return sessionRefresh;
+}
+function requireSignIn(){
+ if(!signInRequired){
+  resumeDialogs=$$('dialog[open]');
+  resumeDialogs.forEach(dialog=>dialog.close());
+  signInRequired=true;
+ }
+ $('#startupScreen').hidden=true;
+ $('#appShell').hidden=true;
+ $('#loginScreen').hidden=false;
+ $('#loginError').textContent=sessionExpiredMessage();
+}
+async function api(path,options={},retried=false){
+ const headers={...options.headers,'X-CSRF-Token':csrf};
+ if(options.body && !(options.body instanceof FormData))headers['Content-Type']='application/json';
+ const response=await fetch('/api/'+path,{...options,headers});
+ const payload=await response.json().catch(()=>({error:'Invalid server response'}));
+ const csrfRejected=response.status===403 && payload.code==='csrf_invalid';
+ if(csrfRejected && !retried){
+  const current=await refreshSession();
+  if(current.authenticated || path==='login'){
+   me=current;
+   // The server rejected this request before running the operation.
+   return api(path,options,true);
+  }
+  requireSignIn();
+ }
+ if(!response.ok){
+  if(response.status===401 && path!=='login')requireSignIn();
+  const err=Error(signInRequired && path!=='login'?sessionExpiredMessage():payload.error||response.statusText);
+  err.status=response.status;
+  throw err;
+ }
+ if(payload.csrf)csrf=payload.csrf;
+ return payload;
 }
 function showLogin(){$('#appShell').hidden=true;window.location.replace('/');}
 function showApp(){$('#startupScreen').hidden=true;$('#loginScreen').hidden=true;$('#appShell').hidden=false;$('#accountName').textContent=me.user||'';$('#accountAvatar').textContent=Array.from(me.user||'?').slice(0,2).join('').toUpperCase();}
@@ -196,7 +241,23 @@ function load(signal){
  return summaryRequest;
 }
 $('#loginLanguage').onchange=e=>{lang=e.target.value;localStorage.setItem('ac-language',lang);translate();};
-$('#loginForm').onsubmit=async e=>{e.preventDefault();const form=new FormData(e.target);try{await api('login',{method:'POST',body:JSON.stringify(Object.fromEntries(form))});me=await api('me');$('#loginError').textContent='';e.target.password.value='';await load();}catch(err){$('#loginError').textContent=err.message;}};
+$('#loginForm').onsubmit=async e=>{
+ e.preventDefault();
+ const form=new FormData(e.target),button=e.target.querySelector('button.primary');
+ button.disabled=true;
+ try{
+  await api('login',{method:'POST',body:JSON.stringify(Object.fromEntries(form))});
+  me=await api('me');
+  $('#loginError').textContent='';
+  e.target.password.value='';
+  if(await load()){
+   signInRequired=false;
+   resumeDialogs.forEach(dialog=>{if(dialog.isConnected && !dialog.open)dialog.showModal();});
+   resumeDialogs=[];
+  }
+ }catch(err){$('#loginError').textContent=err.message;}
+ finally{button.disabled=false;}
+};
 $('#logout').onclick=async()=>{try{await api('logout',{method:'POST'});}finally{showLogin();csrf='';me=await api('me');}};
 $('#nav').onclick=e=>{const b=e.target.closest('[data-page]');if(b){choosePage(b.dataset.page);closeMenu();}};$('#refresh').onclick=()=>load();
 $('#search').oninput=changeFilter;$('#statusFilter').onchange=changeFilter;$('#sortOrder').onchange=renderClients;$('#accountSettings').onclick=()=>{choosePage('settings');closeMenu();};

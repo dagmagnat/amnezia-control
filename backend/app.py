@@ -34,7 +34,7 @@ ATTEMPTS=defaultdict(list)
 def origin_check():
     if request.path.startswith('/api/') and request.method not in ('GET','HEAD','OPTIONS'):
         if not hmac.compare_digest(str(session.get('csrf','')),str(request.headers.get('X-CSRF-Token',''))) or not session.get('csrf'):
-            raise Problem('Session expired. Reload the page.',403)
+            return jsonify(error='Session expired. Reload the page.',code='csrf_invalid'),403
 
 @app.after_request
 def no_cache(response):
@@ -136,7 +136,7 @@ def summary():
         panel['dns_status'] = client_dns.status(con)
     return jsonify(clients=clients,profiles=profiles,events=events,panel=panel,
                    capabilities={'wireguard':bool(shutil.which('wg')),'amneziawg':bool(shutil.which('awg')),'generations':GENERATIONS,'client_versions':CLIENT_VERSIONS},
-                   version='0.7.3')
+                   version='0.7.4')
 
 @app.get('/api/warp')
 @auth
