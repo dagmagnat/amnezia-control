@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Amnezia Control</title><link rel="icon" type="image/x-icon" href="/favicon.ico?v=1"><link rel="stylesheet" href="styles.css?v=073-selection"></head>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Amnezia Control</title><link rel="icon" type="image/x-icon" href="/favicon.ico?v=1"><link rel="stylesheet" href="styles.css?v=076-activity"></head>
 <body>
 <section id="startupScreen" class="startup-screen" aria-live="polite"><div class="startup-content"><span id="startupSpinner" class="startup-spinner" aria-hidden="true"></span><p id="startupLabel" data-i18n="startupLoading">Загрузка панели…</p><p id="startupError" class="startup-error" role="alert"></p><button id="retryStartup" type="button" hidden data-i18n="startupRetry">Повторить</button></div></section>
 <section id="loginScreen" class="login" hidden><form id="loginForm" class="card login-card"><div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>amnezia</b><small>CONTROL</small></div><h1 data-i18n="signIn">Вход в панель</h1><p data-i18n="localPanel">Управление VPN на вашем сервере</p><label><span data-i18n="username">Логин</span><input name="username" autocomplete="username" required></label><label><span data-i18n="password">Пароль</span><input name="password" type="password" autocomplete="current-password" required></label><p id="loginError" role="alert"></p><button class="primary" data-i18n="signIn">Войти</button><select id="loginLanguage" aria-label="Language"><option value="ru">Русский (Russian)</option><option value="en">English (Английский)</option></select></form></section>
@@ -37,6 +37,7 @@
 <th class="identity-cell" scope="col"><button type="button" class="client-sort" data-client-sort="name"><span data-i18n="name">Имя</span><span class="sort-arrow" aria-hidden="true">↕</span></button></th>
 <th class="protocol-cell" scope="col"><button type="button" class="client-sort" data-client-sort="protocol"><span data-i18n="protocol">Протокол</span><span class="sort-arrow" aria-hidden="true">↕</span></button></th>
 <th class="traffic-cell" scope="col"><button type="button" class="client-sort" data-client-sort="traffic"><span data-i18n="usage">Трафик</span><span class="sort-arrow" aria-hidden="true">↕</span></button></th>
+<th class="last-seen-cell" scope="col"><button type="button" class="client-sort" data-client-sort="activity"><span data-i18n="lastSeen">Был в сети</span><span class="sort-arrow" aria-hidden="true">↕</span></button></th>
 <th class="expires-cell" scope="col"><button type="button" class="client-sort" data-client-sort="expiry"><span data-i18n="expires">Срок</span><span class="sort-arrow" aria-hidden="true">↕</span></button></th>
 <th class="status-cell" scope="col"><button type="button" class="client-sort" data-client-sort="status"><span data-i18n="status">Статус</span><span class="sort-arrow" aria-hidden="true">↕</span></button></th>
 <th class="actions-cell" scope="col" data-i18n="actions">Действия</th></tr></thead><tbody id="clientRows"></tbody></table><p id="empty" class="empty"></p></div><footer class="table-footer"><span data-i18n="usageNote">Онлайн — handshake за 3 минуты. «Был в сети» — последний сохранённый handshake, время вашего устройства. «Нет данных» — подключение ещё не зафиксировано.</span></footer></section>
@@ -160,7 +161,7 @@
  </form>
  <p id="restoreApplyError" class="error-text" role="alert"></p>
 </dialog>
-<script src="app.js?v=073-selection"></script>
+<script src="app.js?v=076-activity"></script>
 </body></html>
 
 

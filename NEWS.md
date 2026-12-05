@@ -1,5 +1,10 @@
 # Amnezia Control
 
+## 0.7.6
+
+- Give last-seen history a dedicated sortable column with readable relative times and local dates.
+- Keep access status as a compact badge and label activity separately in mobile client cards.
+
 ## 0.7.5
 
 - Show an online badge or a client's last recorded handshake as a relative time and local date in the Status column.

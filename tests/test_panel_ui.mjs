@@ -111,12 +111,12 @@ test('last seen uses persistent history and keeps unknown clients distinct', () 
   });
   vm.runInContext(source.slice(source.indexOf('function lastSeenTimestamp('), source.indexOf('function lastSeenDetails(')), context);
   assert.equal(context.lastSeenLabel({last_seen:0,handshake:0,status:'offline'},1000),'Нет данных');
-  assert.equal(context.lastSeenLabel({last_seen:400,handshake:0,status:'offline'},1000),'10 мин. назад');
-  assert.equal(context.lastSeenLabel({last_seen:400,handshake:1000,status:'online'},1000),'В сети');
+  assert.equal(context.lastSeenLabel({last_seen:400,handshake:0,status:'offline'},1000),'10 минут назад');
+  assert.equal(context.lastSeenLabel({last_seen:400,handshake:1000,status:'online'},1000),'Сейчас');
   assert.equal(context.lastSeenTimestamp({handshake:400}),400);
 });
 
-test('client status shows an online badge or the saved offline time', () => {
+test('compact status badges and the dedicated activity column are rendered separately', () => {
   const context = vm.createContext({
     lang: 'en', clientState: client => client.status,
     t: key => ({online:'Online',offline:'Offline',disabled:'Access denied',dayAgo:'d ago'})[key],
@@ -129,7 +129,11 @@ test('client status shows an online badge or the saved offline time', () => {
   assert.doesNotMatch(context.clientStatusCell({status:'online',last_seen:stamp}), /Last seen/);
   const offline = context.clientStatusCell({status:'offline',last_seen:stamp});
   assert.match(offline, /Offline/);
-  assert.match(offline, /Last seen 1 d ago/);
-  assert.match(offline, /Dec 5, 2026, 12:00/);
+  assert.doesNotMatch(offline, /activity-time/);
+  const history=context.lastSeenDetails({status:'offline',last_seen:stamp});
+  assert.match(history, /1 day ago/);
+  assert.match(history, /activity-date/);
+  assert.match(history, /datetime="/);
+  assert.match(context.lastSeenDetails({status:'online',last_seen:stamp}), /activity-current/);
   assert.match(context.clientStatusCell({status:'disabled',last_seen:stamp}), /Access denied/);
 });

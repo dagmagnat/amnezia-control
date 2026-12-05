@@ -136,7 +136,7 @@ def summary():
         panel['dns_status'] = client_dns.status(con)
     return jsonify(clients=clients,profiles=profiles,events=events,panel=panel,
                    capabilities={'wireguard':bool(shutil.which('wg')),'amneziawg':bool(shutil.which('awg')),'generations':GENERATIONS,'client_versions':CLIENT_VERSIONS},
-                   version='0.7.5')
+                   version='0.7.6')
 
 @app.get('/api/warp')
 @auth

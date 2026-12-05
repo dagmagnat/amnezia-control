@@ -178,23 +178,24 @@ function lastSeenTimestamp(client){
 function lastSeenLabel(client,now=Date.now()/1000){
  const stamp=lastSeenTimestamp(client);
  if(!stamp)return lang==='ru'?'Нет данных':'No data';
- if(clientState(client)==='online')return t('online');
+ if(clientState(client)==='online')return lang==='ru'?'Сейчас':'Now';
  const diff=Math.max(0,now-stamp);
  if(diff<60)return t('justNow');
- if(diff<3600)return Math.floor(diff/60)+' '+t('minAgo');
- if(diff<86400)return Math.floor(diff/3600)+' '+t('hourAgo');
- return Math.floor(diff/86400)+' '+t('dayAgo');
+ const relative=new Intl.RelativeTimeFormat(lang,{numeric:'always'});
+ if(diff<3600)return relative.format(-Math.floor(diff/60),'minute');
+ if(diff<86400)return relative.format(-Math.floor(diff/3600),'hour');
+ return relative.format(-Math.floor(diff/86400),'day');
 }
 function lastSeenDetails(client){
  const stamp=lastSeenTimestamp(client),label=esc(lastSeenLabel(client));
- if(!stamp)return `<small class="last-seen-details">${label}</small>`;
+ if(!stamp)return `<span class="activity-unknown">${label}</span>`;
  const datetime=new Date(stamp*1000).toISOString();
- const prefix=lang==='ru'?'Был в сети':'Last seen';
- return `<small class="last-seen-details"><time datetime="${datetime}" title="${esc(date(stamp))}">${prefix} ${label}</time></small><small class="last-seen-date">${esc(date(stamp))}</small>`;
+ const local=new Intl.DateTimeFormat(lang,{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(stamp*1000);
+ return `<time class="activity-time ${clientState(client)==='online'?'activity-current':''}" datetime="${datetime}" title="${esc(date(stamp))}">${label}</time><small class="activity-date">${esc(local)}</small>`;
 }
 function clientStatusCell(client){
  const status=clientState(client),label=t(status==='quota'?'quotaHit':status);
- return `<span class="pill status-${status}">${esc(label)}</span>${status==='online'?'':lastSeenDetails(client)}`;
+ return `<span class="pill status-${status}">${esc(label)}</span>`;
 }
 function compareClients(a,b,sort){
  const byName=()=>a.name.localeCompare(b.name,lang,{numeric:true});
@@ -240,7 +241,7 @@ function renderClients(){
  renderClientSort(sort);
  $('#tableCount').textContent=visibleClients.length+' / '+data.clients.length;$('#empty').hidden=visibleClients.length>0;$('#empty').textContent=page==='overview'&&filter==='online'?t('noOnline'):data.clients.length?t('noMatches'):t('noClients');
  $$('#overviewFilters [data-quick-filter]').forEach(el=>{el.setAttribute('aria-pressed',String(el.dataset.quickFilter===filter));el.querySelector('b').textContent=data.clients.filter(c=>matchesStatus(c,el.dataset.quickFilter)).length;});
- $('#clientRows').innerHTML=visibleClients.map(c=>{const main=preferred(c);return `<tr data-row="${c.id}"><td class="select-cell"><input type="checkbox" data-select-client="${c.id}" aria-label="${t('selectClient')}: ${esc(c.name)}"></td><td class="identity-cell"><button class="client-name" data-client="${c.id}">${esc(c.name)}</button><small class="client-address">${esc(main.address)}</small>${c.description?`<p class="client-description">${esc(c.description)}</p>`:''}</td><td class="protocol-cell">${esc(protocolLabel(main))}${c.versions&&c.versions.length>1?`<small class="additional-versions">+ ${c.versions.filter(v=>v.id!==(c.download_variant_id||0)).map(v=>(v.protocol==='wireguard'?'WG':'AWG '+esc(v.version))).join(' · ')}</small>`:''}</td><td class="traffic-cell">${bytes(c.used_bytes)}<small>${c.quota_bytes?'/ '+bytes(c.quota_bytes):t('unlimited')}</small></td><td class="expires-cell">${date(c.expires_at)}</td><td class="status-cell">${clientStatusCell(c)}</td><td class="actions-cell"><div class="row-actions"><button data-client="${c.id}">${t('edit')}</button>${c.downloadable?`<a class="button icon-button download-link" href="${configPath(c.id,c.download_variant_id||0)}" download title="${t('download')}" aria-label="${t('download')}: ${esc(c.name)}">${downloadIcon}</a><button data-qr="${c.id}" aria-label="QR: ${esc(c.name)}">QR</button>`:`<small>${t('noKey')}</small>`}${clientAccessButton(c)}</div></td></tr>`;}).join('');
+ $('#clientRows').innerHTML=visibleClients.map(c=>{const main=preferred(c);return `<tr data-row="${c.id}"><td class="select-cell"><input type="checkbox" data-select-client="${c.id}" aria-label="${t('selectClient')}: ${esc(c.name)}"></td><td class="identity-cell"><button class="client-name" data-client="${c.id}">${esc(c.name)}</button><small class="client-address">${esc(main.address)}</small>${c.description?`<p class="client-description">${esc(c.description)}</p>`:''}</td><td class="protocol-cell">${esc(protocolLabel(main))}${c.versions&&c.versions.length>1?`<small class="additional-versions">+ ${c.versions.filter(v=>v.id!==(c.download_variant_id||0)).map(v=>(v.protocol==='wireguard'?'WG':'AWG '+esc(v.version))).join(' · ')}</small>`:''}</td><td class="traffic-cell">${bytes(c.used_bytes)}<small>${c.quota_bytes?'/ '+bytes(c.quota_bytes):t('unlimited')}</small></td><td class="last-seen-cell" data-label="${esc(t('lastSeen'))}">${lastSeenDetails(c)}</td><td class="expires-cell">${date(c.expires_at)}</td><td class="status-cell" data-label="${esc(t('status'))}">${clientStatusCell(c)}</td><td class="actions-cell"><div class="row-actions"><button data-client="${c.id}">${t('edit')}</button>${c.downloadable?`<a class="button icon-button download-link" href="${configPath(c.id,c.download_variant_id||0)}" download title="${t('download')}" aria-label="${t('download')}: ${esc(c.name)}">${downloadIcon}</a><button data-qr="${c.id}" aria-label="QR: ${esc(c.name)}">QR</button>`:`<small>${t('noKey')}</small>`}${clientAccessButton(c)}</div></td></tr>`;}).join('');
  renderSelection();
 }
 function clientAccessButton(c){
