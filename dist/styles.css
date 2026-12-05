@@ -260,7 +260,8 @@ body:has(#appShell:not([hidden])){overflow:hidden}
 }
 
 /* Compact administration controls and consistent action rows. */
-.last-seen-cell .last-seen-date{margin-top:4px;font-size:11px;color:var(--muted);white-space:normal}
+.status-cell .last-seen-details{margin-top:5px;font-size:11px;line-height:1.35;white-space:normal}
+.status-cell .last-seen-date{margin-top:2px;font-size:11px;color:var(--muted);white-space:normal}
 .header-actions > button,.header-actions > #connection{
     height:42px;min-height:42px;display:inline-flex;align-items:center;justify-content:center;
     line-height:1.2;white-space:nowrap;

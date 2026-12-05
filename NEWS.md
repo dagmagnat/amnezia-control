@@ -2,7 +2,7 @@
 
 ## 0.7.5
 
-- Show a client's last recorded handshake as a relative time and a local date in the client table.
+- Show an online badge or a client's last recorded handshake as a relative time and local date in the Status column.
 - Keep the latest observed time across VPN resets and client access changes, including additional client generations.
 - Preserve last-seen history in portable backups and accept older backups without that field.
 - Display “No data” for clients without a recorded connection.
