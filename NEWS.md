@@ -1,5 +1,12 @@
 # Amnezia Control
 
+## 0.7.5
+
+- Show a client's last recorded handshake as a relative time and a local date in the client table.
+- Keep the latest observed time across VPN resets and client access changes, including additional client generations.
+- Preserve last-seen history in portable backups and accept older backups without that field.
+- Display “No data” for clients without a recorded connection.
+
 ## 0.7.4
 
 - Refresh a stale form token once when the administrator is still signed in.

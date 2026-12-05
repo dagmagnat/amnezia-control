@@ -59,5 +59,46 @@ class ClientActionsTests(unittest.TestCase):
         self.assertEqual([c['status'] for c in rows],['online','disabled','expired','quota','offline'])
         self.assertEqual([c['online'] for c in rows],[True,False,False,False,False])
 
+    def test_last_seen_survives_tunnel_reset_and_tracks_all_versions(self):
+        ident=self.post('clients',{'profile_id':self.profile['id']}).json['ids'][0]
+        self.post('clients/add-version',{'ids':[ident],'version':'1.5'})
+        with state.connection() as con:
+            original=con.execute('SELECT public_key FROM clients WHERE id=?',(ident,)).fetchone()[0]
+            variant=con.execute('SELECT public_key FROM client_variants WHERE client_id=?',(ident,)).fetchone()[0]
+        now=int(time.time())
+        self.engine.samples={original:{'rx':10,'tx':20,'handshake':now-600},
+                             variant:{'rx':0,'tx':0,'handshake':now-300}}
+        state.refresh()
+        client=self.client.get('/api/clients').json['clients'][0]
+        self.assertEqual(client['last_seen'],now-300)
+        self.engine.samples={key:{'rx':0,'tx':0,'handshake':0} for key in (original,variant)}
+        state.refresh()
+        state.initialize()
+        client=self.client.get('/api/clients').json['clients'][0]
+        self.assertEqual(client['last_seen'],now-300)
+        self.assertEqual(client['status'],'offline')
+        self.engine.samples[original]={'rx':5,'tx':10,'handshake':now}
+        state.refresh()
+        client=self.client.get('/api/clients').json['clients'][0]
+        self.assertEqual(client['last_seen'],now)
+        self.assertEqual(client['status'],'online')
+        self.client.patch(f'/api/clients/{ident}',json={'enabled':False},headers={'X-CSRF-Token':self.csrf})
+        self.engine.samples={}
+        state.refresh()
+        client=self.client.get('/api/clients').json['clients'][0]
+        self.assertEqual(client['last_seen'],now)
+        self.assertEqual(client['status'],'disabled')
+
+    def test_existing_database_migration_recovers_available_handshakes(self):
+        ident=self.post('clients',{'profile_id':self.profile['id']}).json['ids'][0]
+        self.post('clients/add-version',{'ids':[ident],'version':'1.5'})
+        now=int(time.time())
+        with state.connection() as con:
+            con.execute('UPDATE clients SET handshake=? WHERE id=?',(now-600,ident))
+            con.execute('UPDATE client_variants SET handshake=? WHERE client_id=?',(now-300,ident))
+            con.execute('ALTER TABLE clients DROP COLUMN last_seen')
+        state.initialize()
+        self.assertEqual(self.client.get('/api/clients').json['clients'][0]['last_seen'],now-300)
+
 
 if __name__=='__main__':unittest.main(verbosity=2)

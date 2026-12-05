@@ -53,9 +53,12 @@ def initialize():
         cols = {r['name'] for r in con.execute('PRAGMA table_info(clients)')}
         if 'download_variant_id' not in cols:
             con.execute('ALTER TABLE clients ADD COLUMN download_variant_id INTEGER NOT NULL DEFAULT 0')
-        extras = {'profile_id':'INTEGER','quota_bytes':'INTEGER NOT NULL DEFAULT 0','used_bytes':'INTEGER NOT NULL DEFAULT 0','last_rx':'INTEGER NOT NULL DEFAULT 0','last_tx':'INTEGER NOT NULL DEFAULT 0','handshake':'INTEGER NOT NULL DEFAULT 0','blocked_reason':"TEXT NOT NULL DEFAULT ''"}
+        extras = {'profile_id':'INTEGER','quota_bytes':'INTEGER NOT NULL DEFAULT 0','used_bytes':'INTEGER NOT NULL DEFAULT 0','last_rx':'INTEGER NOT NULL DEFAULT 0','last_tx':'INTEGER NOT NULL DEFAULT 0','handshake':'INTEGER NOT NULL DEFAULT 0','last_seen':'INTEGER NOT NULL DEFAULT 0','blocked_reason':"TEXT NOT NULL DEFAULT ''"}
         for key, decl in extras.items():
             if key not in cols: con.execute('ALTER TABLE clients ADD COLUMN '+key+' '+decl)
+        if 'last_seen' not in cols:
+            con.execute('''UPDATE clients SET last_seen=MAX(handshake,COALESCE(
+                (SELECT MAX(v.handshake) FROM client_variants v WHERE v.client_id=clients.id),0))''')
         # Adopt old interface using its existing private key; never generate a replacement.
         if not value(con,'migration_v2'):
             iface = value(con,'vpn_interface')
@@ -157,8 +160,9 @@ def refresh():
             if reason!=row['blocked_reason']:
                 changed.update(p['id'] for p in client_profiles(con,row['id']))
                 audit(con,row['name']+': '+(reason or 'access resumed'))
-            con.execute('UPDATE clients SET used_bytes=?,handshake=?,blocked_reason=? WHERE id=?',
-                        (used,handshakes.get(row['id'],row['handshake']),reason,row['id']))
+            handshake=handshakes.get(row['id'],row['handshake'])
+            con.execute('UPDATE clients SET used_bytes=?,handshake=?,last_seen=MAX(last_seen,?),blocked_reason=? WHERE id=?',
+                        (used,handshake,handshake,reason,row['id']))
         try:
             for pid in sorted(changed): sync(con,previous[pid][0])
             con.commit()

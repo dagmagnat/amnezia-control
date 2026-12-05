@@ -26,12 +26,12 @@ FIELDS = {
     'clients': ('id', 'name', 'description', 'protocol', 'version', 'address',
                 'public_key', 'private_key', 'preshared_key', 'endpoint',
                 'traffic_limit', 'expires_at', 'enabled', 'created_at', 'config',
-                'profile_id', 'quota_bytes', 'used_bytes', 'download_variant_id'),
+                'profile_id', 'quota_bytes', 'used_bytes', 'download_variant_id', 'last_seen'),
     'client_variants': ('id', 'client_id', 'profile_id', 'address', 'public_key',
                         'private_key', 'preshared_key'),
 }
 INTEGERS = {'id', 'port', 'mtu', 'enabled', 'created_at', 'profile_id', 'client_id',
-            'quota_bytes', 'used_bytes', 'download_variant_id'}
+            'quota_bytes', 'used_bytes', 'download_variant_id', 'last_seen'}
 SETTINGS = ('language', 'vpn_host', 'next_client_number', *client_dns.DEFAULTS)
 STARTERS = {('WireGuard', 'wireguard', 'wg', 'acwg1', 51820),
             ('AmneziaWG 3.1', 'amneziawg', '3.1', 'acawg2', 51821)}
@@ -86,6 +86,8 @@ def validate(data):
         require(isinstance(rows, list))
         ids = set()
         for row in rows:
+            if table == 'clients' and isinstance(row, dict):
+                row.setdefault('last_seen', 0)
             require(isinstance(row, dict) and set(row) == set(fields))
             for field, value in row.items():
                 if field in INTEGERS:
@@ -163,6 +165,7 @@ def validate(data):
             # A legacy AmneziaWG export can use a WireGuard-compatible interface.
             require(peer['protocol'] in ('wireguard', 'amneziawg'))
             require(peer['enabled'] in (0, 1))
+            require(peer['last_seen'] <= 4102444800)
             require(not peer['expires_at'] or 1 <= int(peer['expires_at']) <= 4102444800)
             if peer['endpoint']:
                 require(core.endpoint(peer['endpoint']) == peer['endpoint'])

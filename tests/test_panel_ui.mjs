@@ -102,3 +102,16 @@ test('installation and registration are distinguished from a disabled client', (
   assert.equal(context.warpStatusKey({ ...state(false, true), installed: false }, 101), 'warpNotInstalled');
   assert.equal(context.warpStatusKey({ ...state(false, true), registered: false }, 101), 'warpUnregistered');
 });
+
+test('last seen uses persistent history and keeps unknown clients distinct', () => {
+  const context = vm.createContext({
+    lang: 'ru',
+    clientState: client => client.status,
+    t: key => ({online:'В сети',justNow:'только что',minAgo:'мин. назад',hourAgo:'ч. назад',dayAgo:'дн. назад'})[key]
+  });
+  vm.runInContext(source.slice(source.indexOf('function lastSeenTimestamp('), source.indexOf('function lastSeenCell(')), context);
+  assert.equal(context.lastSeenLabel({last_seen:0,handshake:0,status:'offline'},1000),'Нет данных');
+  assert.equal(context.lastSeenLabel({last_seen:400,handshake:0,status:'offline'},1000),'10 мин. назад');
+  assert.equal(context.lastSeenLabel({last_seen:400,handshake:1000,status:'online'},1000),'В сети');
+  assert.equal(context.lastSeenTimestamp({handshake:400}),400);
+});

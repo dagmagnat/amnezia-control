@@ -53,6 +53,8 @@ class PortableBackupTest(unittest.TestCase):
         result = self.post('clients', json={'name': 'Router', 'profile_id': profile.json['id']})
         self.assertEqual(result.status_code, 201, result.json)
         client_id = self.client.get('/api/summary').json['clients'][0]['id']
+        with state.connection() as con:
+            con.execute('UPDATE clients SET last_seen=1700000000 WHERE id=?',(client_id,))
         result = self.post('clients/add-version', json={'ids': [client_id], 'version': '3.1', 'set_primary': True})
         self.assertIn(result.status_code, (200, 201), result.json)
         warp.save('config.json', warp.DEFAULT | {'enabled': True, 'scope': 'all'})
@@ -61,6 +63,14 @@ class PortableBackupTest(unittest.TestCase):
         self.assertIn('attachment', response.headers['Content-Disposition'])
         self.assertNotIn(b'admin_password', response.data)
         return response.data
+
+    def test_older_backup_without_last_seen_still_validates(self):
+        data=json.loads(self.source_backup())
+        for row in data['clients']:
+            del row['last_seen']
+        self.fresh_destination()
+        preview=self.upload('restore/preview',json.dumps(data).encode())
+        self.assertEqual(preview.status_code,200,preview.json)
 
     def upload(self, route, raw, **extra):
         return self.post(route, data={'backup': (io.BytesIO(raw), 'panel.ac-backup.json'), **extra})
