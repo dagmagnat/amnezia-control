@@ -137,3 +137,23 @@ test('compact status badges and the dedicated activity column are rendered separ
   assert.match(context.lastSeenDetails({status:'online',last_seen:stamp}), /activity-current/);
   assert.match(context.clientStatusCell({status:'disabled',last_seen:stamp}), /Access denied/);
 });
+
+test('activity changes to a calendar date only after 30 days', () => {
+  const context = vm.createContext({
+    lang: 'ru',clientState: client => client.status,
+    t: key => key,esc: value => String(value),date: () => 'full date'
+  });
+  vm.runInContext(source.slice(source.indexOf('function lastSeenTimestamp('), source.indexOf('function compareClients(')), context);
+  const stamp=Date.UTC(2026,0,1,12,35)/1000;
+  const client={status:'offline',last_seen:stamp};
+  for (const days of [1,29,30])
+    assert.match(context.lastSeenLabel(client,stamp+days*86400), /назад$/);
+  const calendar=new Intl.DateTimeFormat('ru',{day:'2-digit',month:'2-digit',year:'numeric'}).format(stamp*1000);
+  for (const seconds of [30*86400+1,31*86400,33*86400,366*86400]) {
+    assert.equal(context.lastSeenLabel(client,stamp+seconds), calendar);
+    const markup=context.lastSeenDetails(client,stamp+seconds);
+    assert.equal(markup.split(calendar).length-1,1);
+    assert.match(markup, /class="activity-date">\d{2}:\d{2}</);
+  }
+  assert.equal(context.lastSeenLabel({...client,status:'online'},stamp+366*86400),'Сейчас');
+});

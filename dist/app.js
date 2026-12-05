@@ -180,17 +180,20 @@ function lastSeenLabel(client,now=Date.now()/1000){
  if(!stamp)return lang==='ru'?'Нет данных':'No data';
  if(clientState(client)==='online')return lang==='ru'?'Сейчас':'Now';
  const diff=Math.max(0,now-stamp);
+ if(diff>30*86400)return new Intl.DateTimeFormat(lang,{day:'2-digit',month:'2-digit',year:'numeric'}).format(stamp*1000);
  if(diff<60)return t('justNow');
  const relative=new Intl.RelativeTimeFormat(lang,{numeric:'always'});
  if(diff<3600)return relative.format(-Math.floor(diff/60),'minute');
  if(diff<86400)return relative.format(-Math.floor(diff/3600),'hour');
  return relative.format(-Math.floor(diff/86400),'day');
 }
-function lastSeenDetails(client){
- const stamp=lastSeenTimestamp(client),label=esc(lastSeenLabel(client));
+function lastSeenDetails(client,now=Date.now()/1000){
+ const stamp=lastSeenTimestamp(client),label=esc(lastSeenLabel(client,now));
  if(!stamp)return `<span class="activity-unknown">${label}</span>`;
  const datetime=new Date(stamp*1000).toISOString();
- const local=new Intl.DateTimeFormat(lang,{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(stamp*1000);
+ const older=clientState(client)!=='online' && now-stamp>30*86400;
+ const dateFields=older?{}:{day:'2-digit',month:'2-digit',year:'numeric'};
+ const local=new Intl.DateTimeFormat(lang,{...dateFields,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(stamp*1000);
  return `<time class="activity-time ${clientState(client)==='online'?'activity-current':''}" datetime="${datetime}" title="${esc(date(stamp))}">${label}</time><small class="activity-date">${esc(local)}</small>`;
 }
 function clientStatusCell(client){

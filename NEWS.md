@@ -1,5 +1,9 @@
 # Amnezia Control
 
+## 0.7.7
+
+- Show relative last-seen times up to 30 days, then display the local calendar date with the year and the time beneath it.
+
 ## 0.7.6
 
 - Give last-seen history a dedicated sortable column with readable relative times and local dates.
