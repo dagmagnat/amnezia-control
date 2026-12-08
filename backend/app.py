@@ -138,7 +138,7 @@ def summary():
         as_status = as_profiles.export_status(con)
     return jsonify(clients=clients,profiles=profiles,events=events,panel=panel,
                    capabilities={'wireguard':bool(shutil.which('wg')),'amneziawg':bool(shutil.which('awg')),'generations':GENERATIONS,'client_versions':CLIENT_VERSIONS},
-                   as_status=as_status,version='0.7.8-beta.3')
+                   as_status=as_status,version='0.7.8-beta.4')
 
 @app.get('/api/warp')
 @auth
@@ -358,6 +358,12 @@ def as_settings():
     with state.connection() as con:
         return jsonify(policy=as_profiles.settings(con), status=as_profiles.export_status(con),
                        endpoints=sorted(as_profiles.endpoint_exclusions(con)))
+
+
+@app.get('/api/as/catalog')
+@auth
+def as_catalog():
+    return send_from_directory(Path(__file__).parent, 'as_catalog.json', mimetype='application/json')
 
 
 @app.put('/api/as')

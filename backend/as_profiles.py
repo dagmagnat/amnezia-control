@@ -5,6 +5,7 @@ import json
 import re
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 import state
 from core import Problem, host
@@ -14,6 +15,11 @@ POOL = ipaddress.IPv4Network('198.18.0.0/15')
 DEFAULT = dict(mode='off', domains='', exclusions='', ips='', geosite='', geoip='')
 ROOT = 'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/'
 RUSSIAN_ZONES = {'ru', 'su', 'xn--p1ai'}
+CATEGORY_LIMIT = 16
+CATEGORY_NAME = re.compile(r'[a-z0-9][a-z0-9_@!-]{0,49}')
+# Each expression is anchored and has at most two repeated character classes.
+# This supports sources such as OpenAI without accepting arbitrary regexes.
+DOMAIN_REGEX = re.compile(r'\^(?:[a-zA-Z0-9-]|\\\.|\\[dS]\+)+\$')
 
 
 def tokens(value):
@@ -49,8 +55,8 @@ def validate(value):
                    or n.prefixlen < 8 or n.overlaps(POOL) for n in networks):
                 raise Problem('Use public IPv4 prefixes, /8 or smaller in size')
             items = list(map(str, networks))
-        elif len(items) > 4 or any(not re.fullmatch(r'[a-z0-9][a-z0-9_@-]{0,49}', item) for item in items):
-            raise Problem('Choose up to four valid GeoSite or GeoIP category names per list')
+        elif len(items) > CATEGORY_LIMIT or any(not CATEGORY_NAME.fullmatch(item) for item in items):
+            raise Problem(f'Choose up to {CATEGORY_LIMIT} valid GeoSite or GeoIP categories per list')
         result[field] = '\n'.join(dict.fromkeys(items))
     return result
 
@@ -66,38 +72,50 @@ def category_keys(policy):
     return sorted(result)
 
 
+def parse_category(kind, raw):
+    if len(raw) > 1500000:
+        raise ValueError('Category is too large')
+    fields = {'domain', 'domain_suffix', 'domain_keyword', 'domain_regex'} if kind == 'geosite' else {'ip_cidr'}
+    parsed = {}
+    for rule in json.loads(raw)['rules']:
+        if not set(rule) <= fields:
+            raise ValueError('Unsupported rule type')
+        for field, values in rule.items():
+            if isinstance(values, str):
+                values = [values]
+            if field == 'ip_cidr':
+                entries = [str(ipaddress.ip_network(v)) for v in values]
+            elif field == 'domain_keyword':
+                entries = [v.lower() for v in values if v]
+            elif field == 'domain_regex':
+                if any(len(v) > 253 or v.count('+') > 2 or not DOMAIN_REGEX.fullmatch(v) for v in values):
+                    raise ValueError('Unsupported domain expression')
+                entries = values
+            else:
+                entries = [host(v.lstrip('.')) for v in values]
+            parsed.setdefault(field, []).extend(entries)
+    if not any(parsed.values()):
+        raise ValueError('Empty category')
+    return parsed
+
+
+def fetch_category(key):
+    kind, name = key
+    url = ROOT + kind + '/' + name + '.json'
+    try:
+        with urllib.request.urlopen(url, timeout=5) as response:
+            if response.geturl() != url:
+                raise ValueError('Unexpected source redirect')
+            parsed = parse_category(kind, response.read(1500001))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, Problem) as exc:
+        raise Problem(f'Could not load {kind}:{name}; previous policy was kept', 422) from exc
+    return kind + ':' + name, parsed
+
+
 def fetch_categories(policy):
     """Fetch only named, bounded rule sets from the configured fixed publisher."""
-    data = {}
-    for kind, name in category_keys(policy):
-        url = ROOT + kind + '/' + name + '.json'
-        try:
-            with urllib.request.urlopen(url, timeout=5) as response:
-                if response.geturl() != url:
-                    raise ValueError('Unexpected source redirect')
-                raw = response.read(1500001)
-            if len(raw) > 1500000:
-                raise ValueError('Category is too large')
-            rules = json.loads(raw)['rules']
-            parsed = {}
-            for rule in rules:
-                fields = {'domain', 'domain_suffix'} if kind == 'geosite' else {'ip_cidr'}
-                if not set(rule) <= fields:
-                    raise ValueError('Unsupported rule type')
-                for field, values in rule.items():
-                    if isinstance(values, str):
-                        values = [values]
-                    if field == 'ip_cidr':
-                        entries = [str(ipaddress.ip_network(v)) for v in values]
-                    else:
-                        entries = [host(v.lstrip('.')) for v in values]
-                    parsed.setdefault(field, []).extend(entries)
-            if not any(parsed.values()):
-                raise ValueError('Empty category')
-            data[kind + ':' + name] = parsed
-        except (OSError, ValueError, KeyError, TypeError) as exc:
-            raise Problem(f'Could not load {kind}:{name}; previous policy was kept', 422) from exc
-    return data
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        return dict(pool.map(fetch_category, category_keys(policy)))
 
 
 def match_suffix(name, suffixes):
@@ -120,22 +138,34 @@ class Networks:
         return index >= 0 and int(ip) <= ends[index]
 
 
+class Domains:
+    def __init__(self, names, categories, suffixes):
+        def values(field):
+            return {v for name in names for v in categories.get('geosite:' + name, {}).get(field, [])}
+
+        self.exact = values('domain')
+        self.suffixes = set(suffixes) | values('domain_suffix')
+        self.keywords = values('domain_keyword')
+        self.patterns = [re.compile(value) for value in values('domain_regex')]
+
+    def __contains__(self, name):
+        return (name in self.exact or match_suffix(name, self.suffixes)
+                or any(keyword in name for keyword in self.keywords)
+                or any(pattern.fullmatch(name) for pattern in self.patterns))
+
+
 class Policy:
     def __init__(self, settings, categories, endpoints):
-        def category(kind, names, field):
-            return {v for name in names for v in categories.get(kind + ':' + name, {}).get(field, [])}
+        def ip_ranges(names):
+            return [v for name in names for v in categories.get('geoip:' + name, {}).get('ip_cidr', [])]
 
         self.mode = settings['mode']
         self.endpoints = endpoints
         self.exclusions = frozenset(tokens(settings['exclusions']))
-        geosite = tokens(settings['geosite'])
-        self.geo_exact = category('geosite', geosite, 'domain')
-        self.domains = set(tokens(settings['domains'])) | category('geosite', geosite, 'domain_suffix')
-        self.ips = Networks(tokens(settings['ips']) +
-                            list(category('geoip', tokens(settings['geoip']), 'ip_cidr')))
-        self.ru_exact = category('geosite', ['category-ru'], 'domain')
-        self.ru_suffix = category('geosite', ['category-ru'], 'domain_suffix') | RUSSIAN_ZONES
-        self.ru_ips = Networks(category('geoip', ['ru'], 'ip_cidr'))
+        self.domains = Domains(tokens(settings['geosite']), categories, tokens(settings['domains']))
+        self.ips = Networks(tokens(settings['ips']) + ip_ranges(tokens(settings['geoip'])))
+        self.ru_domains = Domains(['category-ru'], categories, RUSSIAN_ZONES)
+        self.ru_ips = Networks(ip_ranges(['ru']))
 
     def direct(self, names):
         return any(n in self.endpoints or match_suffix(n, self.exclusions) for n in names)
@@ -143,11 +173,11 @@ class Policy:
     def selected(self, names, addresses):
         if self.mode == 'off' or self.direct(names):
             return False
+        if any(n in self.domains for n in names) or any(ip in self.ips for ip in addresses):
+            return True
         if self.mode == 'except-ru':
-            return not (any(n in self.ru_exact or match_suffix(n, self.ru_suffix) for n in names)
-                        or any(ip in self.ru_ips for ip in addresses))
-        return any(n in self.geo_exact or match_suffix(n, self.domains) for n in names) or any(
-            ip in self.ips for ip in addresses)
+            return not (any(n in self.ru_domains for n in names) or any(ip in self.ru_ips for ip in addresses))
+        return False
 
 
 def endpoint_host(endpoint):

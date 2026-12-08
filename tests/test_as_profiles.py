@@ -87,6 +87,37 @@ class ASProfilesTests(unittest.TestCase):
         self.assertEqual(str(self.query(self.policy(geoip='sample'), 'other.net', categories=categories).rr[0].rdata), '198.18.0.42')
         self.assertEqual(str(self.query(self.policy(mode='except-ru'), 'other.net', categories=categories).rr[0].rdata), '1.1.1.1')
 
+    def test_explicit_vpn_rules_override_automatic_russian_exclusions(self):
+        categories = {
+            'geosite:selected': {'domain_suffix': ['service.ru']},
+            'geosite:category-ru': {'domain_suffix': ['example.net']},
+            'geoip:ru': {'ip_cidr': ['1.1.1.0/24']},
+            'geoip:selected': {'ip_cidr': ['1.1.1.1/32']},
+        }
+        for mode in ('list', 'except-ru'):
+            with self.subTest(mode=mode):
+                policy = self.policy(mode=mode, domains='manual.ru example.net', geosite='selected',
+                                     exclusions='direct.manual.ru outside.net')
+                for domain in ('child.manual.ru', 'service.ru'):
+                    result = self.query(policy, domain, categories=categories)
+                    self.assertEqual(str(result.rr[0].rdata), '198.18.0.42')
+                for domain in ('direct.manual.ru', 'outside.net', 'russia.ru', 'alias.example.net'):
+                    result = self.query(policy, domain, categories=categories)
+                    self.assertEqual(str(result.rr[-1].rdata), '1.1.1.1')
+                result = self.query(self.policy(mode=mode, geoip='selected'), 'russia.ru', categories=categories)
+                self.assertEqual(str(result.rr[0].rdata), '198.18.0.42')
+
+    def test_openai_style_category_matches_domains_and_anchored_patterns(self):
+        parsed = as_profiles.parse_category('geosite', json.dumps({'rules': [{
+            'domain_suffix': ['chatgpt.com'], 'domain_keyword': 'oaistatic',
+            'domain_regex': r'^chatgpt-async-webps-prod-\S+-\d+\.webpubsub\.azure\.com$',
+        }]}))
+        rules = as_profiles.Domains(['openai'], {'geosite:openai': parsed}, [])
+        self.assertIn('auth.chatgpt.com', rules)
+        self.assertIn('cdn-oaistatic.example.com', rules)
+        self.assertIn('chatgpt-async-webps-prod-east-01.webpubsub.azure.com', rules)
+        self.assertNotIn('chatgpt-async-webps-prod-east-01.webpubsub.azure.com.example.com', rules)
+
     def test_rejects_reserved_routes_and_unsafe_feed_names(self):
         for values in ({'ips': '0.0.0.0/0'}, {'ips': '198.18.1.0/24'}, {'geoip': '../../secret'}):
             with self.assertRaises(Problem):
@@ -100,6 +131,16 @@ class ASExportAPITests(unittest.TestCase):
     setUp = fixtures.ApiTests.setUp
     tearDown = fixtures.ApiTests.tearDown
     post = fixtures.ApiTests.post
+
+    def test_catalog_lists_compatible_categories(self):
+        response = self.client.get('/api/as/catalog')
+        self.addCleanup(response.close)
+        self.assertEqual(response.status_code, 200)
+        catalog = response.json
+        self.assertTrue({'youtube', 'instagram', 'meta', 'telegram', 'openai'} <= set(catalog['geosite']))
+        self.assertTrue({'facebook', 'telegram', 'ru'} <= set(catalog['geoip']))
+        self.assertEqual(catalog['limit'], as_profiles.CATEGORY_LIMIT)
+        self.assertEqual(self.client.application.test_client().get('/api/as/catalog').status_code, 401)
 
     def test_as_export_and_qr_use_selected_protocol_with_standard_export_unchanged(self):
         with patch.object(as_profiles, 'runtime_status', return_value='ready'):

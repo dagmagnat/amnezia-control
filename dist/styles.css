@@ -309,9 +309,54 @@ button.refresh-button,.header-actions > button.refresh-button{
 #settingsPage[data-tab="password"] [data-settings-pane="password"]{display:block;align-self:flex-start}
 #settingsPage[data-tab=as] [data-settings-pane=as]{display:block;align-self:flex-start;max-height:100%}
 #asForm .as-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+#asForm .as-rule-order{font-size:13px;margin:0 0 8px}
+.geo-picker{min-width:0;margin-bottom:8px}
+.geo-selected{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 7px}
+.geo-selected:empty{display:none}
+.geo-selected button{padding:3px 8px;font-size:12px;border-color:#514369;background:#2c2440}
+.geo-selected button span{margin-left:3px;color:var(--purple)}
+.geo-results{max-height:180px;overflow:auto;margin-top:5px;border:1px solid var(--line);border-radius:8px;background:#10151e}
+.geo-results button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:0;border-radius:0;padding:6px 10px;text-align:left;background:transparent;font-size:13px}
+.geo-results button:hover,.geo-results button:focus-visible{background:#29233c}
+.geo-results small{color:var(--muted);font-size:12px}
+#asForm .geo-feedback{font-size:12px;margin:5px 0 0}
 #asEndpoints{overflow-wrap:anywhere}
 .row-actions .client-as[aria-disabled=true]{background:#171c27;border-color:var(--line);color:#909bb1;cursor:help}
-.row-actions{flex-wrap:wrap}
+.table-scroll .row-actions{flex-wrap:nowrap;gap:5px;align-items:center}
+.table-scroll .row-actions button,.table-scroll .row-actions a{flex:none;padding-inline:8px;font-size:12px}
+.table-scroll .row-actions .icon-button{flex:0 0 32px;width:32px;min-width:32px;padding-inline:0}
+.table-scroll .row-actions small{min-width:0;white-space:normal}
+@media(min-width:1101px){
+    .table-scroll table{table-layout:fixed;min-width:822px}
+    .table-scroll th,.table-scroll td{padding:10px 9px}
+    .table-scroll .select-cell{width:34px;padding-left:13px;padding-right:2px}
+    .table-scroll .protocol-cell{width:10%}
+    .table-scroll .traffic-cell{width:10%}
+    .table-scroll .last-seen-cell{width:13%;min-width:0}
+    .table-scroll .expires-cell{width:11%}
+    .table-scroll .status-cell{width:13%}
+    .table-scroll .actions-cell{width:286px}
+    .table-scroll .row-actions{justify-content:center}
+}
+@media(min-width:1101px) and (max-width:1250px){
+    .table-scroll .protocol-cell{width:72px}
+    .table-scroll .traffic-cell{width:75px}
+    .table-scroll .last-seen-cell{width:110px}
+    .table-scroll .expires-cell{width:84px}
+    .table-scroll .status-cell{width:107px}
+    .table-scroll .status-cell .pill{white-space:normal}
+    .table-scroll .actions-cell{width:250px;padding-inline:5px}
+    .table-scroll .row-actions{gap:3px}
+    .table-scroll .row-actions button{padding-inline:5px}
+    .table-scroll .row-actions .icon-button{flex-basis:30px;width:30px;min-width:30px;padding-inline:0}
+}
+@media(min-width:761px) and (max-width:900px){.table-scroll tbody{grid-template-columns:1fr}}
+@media(max-width:1100px){.table-scroll .row-actions{justify-content:flex-start}}
+@media(max-width:360px){
+    .table-scroll .row-actions{gap:4px}
+    .table-scroll .row-actions button,.table-scroll .row-actions a{padding-inline:6px}
+    .table-scroll .row-actions .icon-button{flex-basis:30px;width:30px;min-width:30px;padding-inline:0}
+}
 @media(max-width:600px){#asForm .as-fields{grid-template-columns:1fr}}
 #settingsPage .settings-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}
 #settingsPage .settings-field label{margin:0}

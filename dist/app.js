@@ -507,7 +507,9 @@ Object.assign(ru,{
  asIntro:'Выборочный VPN для WireGuard и AmneziaWG. Изменения доменов применяются без перевыпуска профиля.',
  asMode:'Режим AZ',asOff:'Выключен',asList:'Только мой список',asExceptRu:'Все домены, кроме российских',
  asDomains:'Домены через VPN',asExclusions:'Домены напрямую',asIps:'IPv4 / CIDR для новых профилей',
- asIpNote:'Изменение реальных IP-маршрутов требует нового файла. GeoIP применяется к адресам из DNS-ответов.',
+ asRuleOrder:'Домены напрямую имеют приоритет. В режиме «Кроме российских» выбранные правила VPN имеют приоритет над автоматическими исключениями для России.',
+ asIpNote:'GeoIP проверяет адреса из DNS-ответов. IPv4/CIDR из файла всегда идут через VPN. Для изменения этих маршрутов нужен новый файл.',
+ geoLoading:'Загружаем категории…',geoUnavailable:'Каталог недоступен. Повторите поиск позже.',geoNoResults:'Нет подходящих категорий',geoRemove:'Убрать',geoLimit:'Категорий в списке',
  asEndpoints:'Автоматические исключения Endpoint',asExport:'Тип конфигурации',asStandard:'Обычная',
  openAs:'Открыть AZ',asEnableHint:'Включите AZ в настройках: выберите режим и нажмите «Сохранить».',
  asReady:'Резолвер AZ готов',asStarting:'Резолвер AZ запускается',asFailed:'Ошибка AZ. Проверьте журнал ac-as.'
@@ -516,11 +518,108 @@ Object.assign(en,{
  asIntro:'Selective VPN for WireGuard and AmneziaWG. Domain changes apply without reissuing profiles.',
  asMode:'AZ mode',asOff:'Off',asList:'Only my rules',asExceptRu:'All domains except Russian destinations',
  asDomains:'Domains through VPN',asExclusions:'Direct domains',asIps:'IPv4 / CIDR for new profiles',
- asIpNote:'Changing direct IP routes requires a new file. GeoIP applies to addresses from DNS answers.',
+ asRuleOrder:'Direct domains take priority. In the Russia exclusion mode, selected VPN rules override automatic Russian exclusions.',
+ asIpNote:'GeoIP checks DNS answers. IPv4/CIDR routes in the file always use the VPN. Changing those routes requires a new file.',
+ geoLoading:'Loading categories…',geoUnavailable:'Catalog unavailable. Try searching again later.',geoNoResults:'No matching categories',geoRemove:'Remove',geoLimit:'Categories per list',
  asEndpoints:'Automatic endpoint exceptions',asExport:'Configuration type',asStandard:'Standard',
  openAs:'Open AZ',asEnableHint:'Enable AZ in Settings: choose a mode and select Save.',
  asReady:'AZ resolver ready',asStarting:'AZ resolver starting',asFailed:'AZ failed. Check the ac-as journal.'
 });
+const geoAliases={facebook:'meta фейсбук',instagram:'meta инстаграм',meta:'facebook instagram whatsapp мета',
+ openai:'chatgpt chat gpt sora',telegram:'телеграм',youtube:'ютуб',whatsapp:'meta ватсап'};
+const geoFields=$$('[data-geo-picker]');
+let geoCatalog,geoCatalogRequest;
+
+function renderGeoSelection(picker){
+ const field=picker.querySelector('input[type=hidden]');
+ const values=field.value.split(/[\s,]+/).filter(Boolean);
+ picker.querySelector('[data-geo-selected]').innerHTML=values.map(value=>
+  `<button type="button" data-geo-remove="${esc(value)}" aria-label="${esc(t('geoRemove')+' '+value)}">${esc(value)} <span aria-hidden="true">×</span></button>`
+ ).join('');
+}
+function renderGeoResults(picker){
+ const input=picker.querySelector('[data-geo-search]');
+ const results=picker.querySelector('[data-geo-results]');
+ const feedback=picker.querySelector('[data-geo-feedback]');
+ results.hidden=feedback.hidden=true;
+ const query=input.value.trim().toLowerCase().replace(/^geo(?:site|ip):\s*/, '');
+ if(!query||!picker.contains(document.activeElement))return;
+ let message;
+ const kind=picker.dataset.geoPicker;
+ if(!geoCatalog){
+  message=t(geoCatalogRequest?'geoLoading':'geoUnavailable');
+ }else{
+  const selected=new Set(picker.querySelector('input[type=hidden]').value.split(/[\s,]+/).filter(Boolean));
+  if(selected.size>=geoCatalog.limit){
+   message=t('geoLimit')+' · '+geoCatalog.limit;
+  }else{
+   const regions=new Intl.DisplayNames([lang],{type:'region',fallback:'none'});
+   const english=new Intl.DisplayNames(['en'],{type:'region',fallback:'none'});
+   const matches=geoCatalog[kind].filter(name=>!selected.has(name)).map(name=>{
+    const region=kind==='geoip'&&/^[a-z]{2}$/.test(name)?name.toUpperCase():'';
+    const label=region?regions.of(region):'';
+    const aliases=[geoAliases[name],label,region&&english.of(region)].filter(Boolean).join(' ').toLowerCase();
+    const score=name===query?0:name.startsWith(query)?1:name.includes(query)?2:aliases.includes(query)?3:4;
+    return {name,label,score};
+   }).filter(match=>match.score<4).sort((a,b)=>a.score-b.score||a.name.localeCompare(b.name));
+   results.innerHTML=matches.slice(0,12).map(({name,label})=>
+    `<button type="button" data-geo-add="${esc(name)}"><span>${esc(name)}</span>${label?`<small>${esc(label)}</small>`:''}</button>`
+   ).join('');
+   results.hidden=!matches.length;
+   if(!matches.length)message=t('geoNoResults');
+  }
+ }
+ if(message){feedback.textContent=message;feedback.hidden=false;}
+}
+function loadGeoCatalog(picker){
+ if(!geoCatalog&&!geoCatalogRequest){
+  geoCatalogRequest=api('as/catalog').then(result=>{geoCatalog=result;}).catch(()=>{}).finally(()=>{
+   geoCatalogRequest=null;
+   geoFields.forEach(renderGeoResults);
+  });
+ }
+ renderGeoResults(picker);
+}
+for(const picker of geoFields){
+ const input=picker.querySelector('[data-geo-search]');
+ const field=picker.querySelector('input[type=hidden]');
+ const results=picker.querySelector('[data-geo-results]');
+ const feedback=picker.querySelector('[data-geo-feedback]');
+ input.addEventListener('input',()=>loadGeoCatalog(picker));
+ input.addEventListener('focus',()=>{if(input.value)loadGeoCatalog(picker);});
+ picker.addEventListener('focusout',event=>{
+  if(!picker.contains(event.relatedTarget))results.hidden=feedback.hidden=true;
+ });
+ picker.addEventListener('click',event=>{
+  const button=event.target.closest('[data-geo-add],[data-geo-remove]');
+  if(!button)return;
+  const values=field.value.split(/[\s,]+/).filter(Boolean);
+  if(button.dataset.geoAdd){
+   if(values.length>=geoCatalog.limit)return;
+   values.push(button.dataset.geoAdd);
+   input.value='';
+  }
+  field.value=values.filter(value=>value!==button.dataset.geoRemove).join('\n');
+  renderGeoSelection(picker);
+  input.focus();
+  renderGeoResults(picker);
+ });
+ picker.addEventListener('keydown',event=>{
+  const buttons=[...results.querySelectorAll('button')];
+  if(event.key==='Escape'){
+   input.focus();
+   results.hidden=feedback.hidden=true;
+  }else if(event.target===input&&event.key==='Enter'){
+   event.preventDefault();
+   if(!results.hidden)buttons[0]?.click();
+  }else if(!results.hidden&&['ArrowDown','ArrowUp'].includes(event.key)){
+   event.preventDefault();
+   const index=buttons.indexOf(document.activeElement);
+   const next=event.key==='ArrowDown'?index+1:index-1;
+   if(next<0)input.focus();else buttons[next]?.focus();
+  }
+ });
+}
 function renderAsStatus(result){
  const key={ready:'asReady',off:'asEnableHint',starting:'asStarting',failed:'asFailed'}[result.status] || 'asStarting';
  $('#asStatus').textContent=t(key);
@@ -531,6 +630,11 @@ async function loadAs(){
  try{
   const result=await api('as');
   for(const [key,value] of Object.entries(result.policy))$('#asForm').elements[key].value=value;
+  for(const picker of geoFields){
+   picker.querySelector('[data-geo-search]').value='';
+   renderGeoSelection(picker);
+   renderGeoResults(picker);
+  }
   renderAsStatus(result);
   $('#asError').textContent='';
  }catch(error){$('#asError').textContent=error.message;}

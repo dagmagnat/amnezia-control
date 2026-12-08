@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Amnezia Control</title><link rel="icon" type="image/x-icon" href="/favicon.ico?v=1"><link rel="stylesheet" href="styles.css?v=as-beta2"></head>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Amnezia Control</title><link rel="icon" type="image/x-icon" href="/favicon.ico?v=1"><link rel="stylesheet" href="styles.css?v=az-beta4"></head>
 <body>
 <section id="startupScreen" class="startup-screen" aria-live="polite"><div class="startup-content"><span id="startupSpinner" class="startup-spinner" aria-hidden="true"></span><p id="startupLabel" data-i18n="startupLoading">Загрузка панели…</p><p id="startupError" class="startup-error" role="alert"></p><button id="retryStartup" type="button" hidden data-i18n="startupRetry">Повторить</button></div></section>
 <section id="loginScreen" class="login" hidden><form id="loginForm" class="card login-card"><div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>amnezia</b><small>CONTROL</small></div><h1 data-i18n="signIn">Вход в панель</h1><p data-i18n="localPanel">Управление VPN на вашем сервере</p><label><span data-i18n="username">Логин</span><input name="username" autocomplete="username" required></label><label><span data-i18n="password">Пароль</span><input name="password" type="password" autocomplete="current-password" required></label><p id="loginError" role="alert"></p><button class="primary" data-i18n="signIn">Войти</button><select id="loginLanguage" aria-label="Language"><option value="ru">Русский (Russian)</option><option value="en">English (Английский)</option></select></form></section>
@@ -76,8 +76,25 @@
    <div class="as-fields">
     <label><span data-i18n="asDomains"></span><textarea name="domains" rows="4" placeholder="youtube.com&#10;googlevideo.com" spellcheck="false"></textarea></label>
     <label><span data-i18n="asExclusions"></span><textarea name="exclusions" rows="4" placeholder="example.org" spellcheck="false"></textarea></label>
-    <label><span>GeoSite</span><input name="geosite" placeholder="youtube instagram" spellcheck="false"></label>
-    <label><span>GeoIP</span><input name="geoip" placeholder="telegram" spellcheck="false"></label>
+   </div>
+   <p class="muted as-rule-order" data-i18n="asRuleOrder"></p>
+   <div class="as-fields">
+    <div class="geo-picker" data-geo-picker="geosite">
+     <label for="geoSiteSearch">GeoSite</label>
+     <div class="geo-selected" data-geo-selected></div>
+     <input type="hidden" name="geosite">
+     <input id="geoSiteSearch" type="search" data-geo-search placeholder="YouTube, Instagram, OpenAI" autocomplete="off" spellcheck="false" aria-controls="geoSiteResults">
+     <div id="geoSiteResults" class="geo-results" data-geo-results hidden></div>
+     <p class="muted geo-feedback" data-geo-feedback role="status" hidden></p>
+    </div>
+    <div class="geo-picker" data-geo-picker="geoip">
+     <label for="geoIpSearch">GeoIP</label>
+     <div class="geo-selected" data-geo-selected></div>
+     <input type="hidden" name="geoip">
+     <input id="geoIpSearch" type="search" data-geo-search placeholder="Telegram, Meta, DE" autocomplete="off" spellcheck="false" aria-controls="geoIpResults">
+     <div id="geoIpResults" class="geo-results" data-geo-results hidden></div>
+     <p class="muted geo-feedback" data-geo-feedback role="status" hidden></p>
+    </div>
    </div>
    <label><span data-i18n="asIps"></span><textarea name="ips" rows="2" placeholder="8.8.4.4/32" spellcheck="false"></textarea></label>
    <p class="muted" data-i18n="asIpNote"></p>
@@ -183,7 +200,7 @@
  </form>
  <p id="restoreApplyError" class="error-text" role="alert"></p>
 </dialog>
-<script src="app.js?v=078-az-beta3"></script>
+<script src="app.js?v=078-az-beta4"></script>
 </body></html>
 
 
