@@ -17,6 +17,10 @@ sudo bash /tmp/ac-install.sh
 
 The installer asks for language, credentials, port and panel address. Initial installation fetches main; updates to an existing panel use stable releases.
 
+## Beta installation
+
+**AS Beta** adds selective WG/AWG profiles. Use a separate test server. [Beta installation and verification](docs/AS-BETA.md).
+
 ## Updates
 
 To migrate an older updater, download the current bootstrap once:

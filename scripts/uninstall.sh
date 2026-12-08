@@ -15,6 +15,11 @@ if [[ -f /opt/amnezia-control/backend/warp.py ]]; then
   systemctl stop ac-warp-client ac-warp-network || true
 fi
 systemctl disable --now amnezia-control
+if [[ -f /etc/systemd/system/ac-as.service ]]; then
+  systemctl disable --now ac-as
+  /opt/amnezia-control/.venv/bin/python /opt/amnezia-control/backend/as_service.py --remove
+  rm -f /etc/systemd/system/ac-as.service
+fi
 if [[ ${MODE:-1} == 2 ]]; then
   /opt/amnezia-control/.venv/bin/python - <<'PY'
 import sqlite3,subprocess

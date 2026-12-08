@@ -1,0 +1,18 @@
+[Unit]
+Description=Amnezia Control Beta AS private DNS and routing
+After=network-online.target amnezia-control.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/amnezia-control
+EnvironmentFile=/etc/amnezia-control/panel.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/amnezia-control/.venv/bin/python /opt/amnezia-control/backend/as_service.py
+Restart=on-failure
+RestartSec=3
+UMask=0077
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

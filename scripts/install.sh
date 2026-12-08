@@ -5,6 +5,12 @@ APP_DIR=/opt/amnezia-control
 DATA_DIR=/var/lib/amnezia-control
 SOURCE_DIR=''
 while [[ $# -gt 0 ]]; do case "$1" in --source) SOURCE_DIR=$(realpath "$2"); shift 2;; *) echo "Unknown argument $1"; exit 2;; esac; done
+[[ -n $SOURCE_DIR ]] && grep -Fxq 'amnezia-control-as-beta' "$SOURCE_DIR/BETA_CHANNEL" || {
+  echo 'Use scripts/install-beta.sh to install this Beta.'; exit 1;
+}
+for path in "$APP_DIR" "$DATA_DIR" /etc/amnezia-control /etc/systemd/system/amnezia-control.service; do
+  [[ ! -e $path && ! -L $path ]] || { echo "Existing installation found: $path. Use a separate test VPS."; exit 1; }
+done
 printf '1) Русский (Russian)\n2) English (Английский)\n'
 read -r -p '[1]: ' CHOICE; LANG_CODE=ru; [[ ${CHOICE:-1} == 2 ]] && LANG_CODE=en
 say(){ if [[ $LANG_CODE == ru ]]; then printf '%s\n' "$1"; else printf '%s\n' "$2"; fi; }
@@ -36,7 +42,6 @@ if [[ -n $PANEL_DOMAIN ]]; then
 fi
 WORK=$(mktemp -d /tmp/ac-install.XXXXXX)
 trap 'unset ADMIN_PASS AGAIN; rm -rf -- "$WORK"' EXIT
-if [[ -z $SOURCE_DIR ]]; then git clone --depth 1 https://github.com/dagmagnat/amnezia-control.git "$WORK/source"; SOURCE_DIR=$WORK/source; fi
 [[ -f $SOURCE_DIR/backend/manage.py ]] || { echo 'Wrong source archive'; exit 1; }
 # Never remove an existing directory or its runtime state.
 install -d -m 755 "$APP_DIR"
@@ -68,6 +73,9 @@ install -m 644 "$APP_DIR/systemd/amnezia-control.service" /etc/systemd/system/am
 systemctl daemon-reload
 bash "$APP_DIR/scripts/setup-warp-units.sh"
 bash "$APP_DIR/scripts/setup-dns.sh"
+install -m 644 "$APP_DIR/systemd/ac-as.service" /etc/systemd/system/ac-as.service
+systemctl daemon-reload
+systemctl enable --now ac-as
 systemctl enable --now nginx
 export PANEL_DOMAIN PANEL_PORT PANEL_IP
 "$APP_DIR/.venv/bin/python" -c 'import os,json;print(json.dumps(dict(domain=os.environ["PANEL_DOMAIN"],port=int(os.environ["PANEL_PORT"]),ip=os.environ["PANEL_IP"])))' | "$APP_DIR/.venv/bin/python" "$APP_DIR/backend/manage.py" panel

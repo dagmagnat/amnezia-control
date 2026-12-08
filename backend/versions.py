@@ -33,15 +33,21 @@ def options(con, row):
     return result
 
 
-def configuration(con, row, variant_id=0):
+def configuration(con, row, variant_id=0, mode='standard'):
     if variant_id:
         variant=con.execute('SELECT * FROM client_variants WHERE id=? AND client_id=?',(variant_id,row['id'])).fetchone()
         if not variant: raise core.Problem('Client version not found',404)
         row=dict(row) | {k:variant[k] for k in ('address','profile_id','private_key','public_key','preshared_key')} | {'endpoint':'','config':''}
     profile=con.execute('SELECT * FROM profiles WHERE id=?',(row['profile_id'],)).fetchone()
     if not profile: raise core.Problem('Client VPN profile is missing',409)
+    text = state.client_config(row, dict(profile))
+    if mode == 'as':
+        import as_profiles
+        return as_profiles.export(con, text)
+    if mode != 'standard':
+        raise core.Problem('Unknown configuration type')
     import client_dns
-    return client_dns.export(con, state.client_config(row,dict(profile)))
+    return client_dns.export(con, text)
 
 
 def add(data):

@@ -2,6 +2,9 @@
 set -Eeuo pipefail
 [[ $EUID -eq 0 ]] || exit 1
 APP_DIR=/opt/amnezia-control
+grep -Fxq 'amnezia-control-as-beta' "$APP_DIR/BETA_CHANNEL" || {
+  echo 'This updater is for an existing Beta installation only.'; exit 1;
+}
 WORK=$(mktemp -d /tmp/ac-update.XXXXXX)
 trap 'rm -rf -- "$WORK"' EXIT
 SOURCE=''
@@ -9,20 +12,20 @@ RELEASE_VERSION=''
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --source) SOURCE=$(realpath "${2:?Source folder required}"); shift 2 ;;
-    --version) RELEASE_VERSION=${2:?Release tag required}; shift 2 ;;
+    --version) RELEASE_VERSION=${2:?Beta release tag required}; shift 2 ;;
     *) echo "Unknown argument: $1"; exit 2 ;;
   esac
 done
 [[ -z $SOURCE || -z $RELEASE_VERSION ]] || { echo 'Use either --source or --version'; exit 2; }
 if [[ -z $SOURCE ]]; then
-  # Download and validate before touching the running panel.
+  # Verify the separate Beta archive before touching the running panel.
   python3 - "$WORK/source" "$RELEASE_VERSION" <<'PY_RELEASE'
 import hashlib, io, json, pathlib, re, sys, tarfile, urllib.request
 output = pathlib.Path(sys.argv[1])
 version = sys.argv[2]
-base = 'https://api.github.com/repos/dagmagnat/amnezia-control/releases/'
-if version and not re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+', version):
-    raise ValueError('Expected --version vMAJOR.MINOR.PATCH')
+base = 'https://api.github.com/repos/dagmagnat/amnezia-control/releases'
+if version and not re.fullmatch(r'beta-v[0-9]+\.[0-9]+\.[0-9]+-[0-9]+', version):
+    raise ValueError('Expected --version beta-vMAJOR.MINOR.PATCH-N')
 def download(url, limit):
     if not url.startswith('https://'):
         raise ValueError('HTTPS required')
@@ -32,13 +35,20 @@ def download(url, limit):
     if len(data) > limit:
         raise ValueError('Release file exceeds size limit')
     return data
-release = json.loads(download(base + ('tags/' + version if version else 'latest'), 2*1024*1024))
-if release['draft'] or release['prerelease']:
-    raise ValueError('Only published stable releases are supported')
+def is_beta(item):
+    return (not item['draft'] and item['prerelease'] and
+            re.fullmatch(r'beta-v[0-9]+\.[0-9]+\.[0-9]+-[0-9]+', item['tag_name']))
+if version:
+    release = json.loads(download(base + '/tags/' + version, 2*1024*1024))
+else:
+    published = json.loads(download(base + '?per_page=40', 2*1024*1024))
+    release = next((item for item in published if is_beta(item)), None)
+if not release or not is_beta(release):
+    raise ValueError('No published Amnezia Control Beta release')
 tag = release['tag_name']
-if not re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+', tag):
+if not re.fullmatch(r'beta-v[0-9]+\.[0-9]+\.[0-9]+-[0-9]+', tag):
     raise ValueError('Invalid release version')
-name = 'amnezia-control-' + tag[1:] + '.tar.gz'
+name = 'amnezia-control-' + tag + '.tar.gz'
 assets = {a['name']: a['browser_download_url'] for a in release['assets']}
 checks = download(assets['SHA256SUMS'], 65536).decode('ascii')
 expected = dict((line.split()[1],line.split()[0]) for line in checks.splitlines() if line.strip())[name]
@@ -66,27 +76,28 @@ PY_RELEASE
   SOURCE=$WORK/source
 fi
 [[ -f $SOURCE/backend/manage.py && -f $SOURCE/dist/app.js ]] || { echo 'Incomplete release archive';exit 1; }
+grep -Fxq 'amnezia-control-as-beta' "$SOURCE/BETA_CHANNEL" || { echo 'Expected Beta source'; exit 1; }
 apt-get update
 apt-get install -y rsync python3-venv iptables nftables wireguard-tools
 BACKUP_DIR=/root/amnezia-control-backups/$(date +%Y%m%d-%H%M%S)
 install -d -m 700 "$BACKUP_DIR/source"
 rsync -a --exclude=.git --exclude=.venv --exclude=work --exclude=outputs "$APP_DIR/" "$BACKUP_DIR/source/"
-systemctl stop amnezia-control
+systemctl stop ac-as amnezia-control
 umask 077
 if ! bash "$SOURCE/scripts/backup.sh" "$BACKUP_DIR/state.tar.gz" --root-layout; then
-  systemctl start amnezia-control
+  systemctl start amnezia-control ac-as
   echo 'Could not verify the server backup. Update cancelled.'
   exit 1
 fi
 rollback(){
   echo "Update failed. Restoring previous application. Backup: $BACKUP_DIR"
-  systemctl stop amnezia-control || true
+  systemctl stop ac-as amnezia-control || true
   rsync -a "$BACKUP_DIR/source/" "$APP_DIR/"
   # Restore data while the service is stopped. VPN interfaces were not restarted.
   rm -f /var/lib/amnezia-control/{control,traffic}.db-{wal,shm}
   tar -xzf "$BACKUP_DIR/state.tar.gz" -C /
   systemctl daemon-reload
-  systemctl start amnezia-control || true
+  systemctl start amnezia-control ac-as || true
 }
 trap 'rollback; rm -rf -- "$WORK"' ERR
 rsync -a --exclude=.git --exclude=.venv --exclude=work --exclude=outputs "$SOURCE/" "$APP_DIR/"
@@ -103,6 +114,10 @@ install -m 644 "$APP_DIR/systemd/ac-awg@.service" /etc/systemd/system/ac-awg@.se
 systemctl daemon-reload
 bash "$APP_DIR/scripts/setup-warp-units.sh"
 bash "$APP_DIR/scripts/setup-dns.sh"
+install -m 644 "$APP_DIR/systemd/ac-as.service" /etc/systemd/system/ac-as.service
+systemctl daemon-reload
+systemctl enable ac-as
+systemctl restart ac-as
 systemctl reset-failed amnezia-control
 systemctl start amnezia-control
 bash "$APP_DIR/scripts/wait-panel.sh"

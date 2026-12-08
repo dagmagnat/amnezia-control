@@ -30,6 +30,9 @@ def create_profile(con, data):
     internal_dns = state.value(con, 'dns_internal')
     if internal_dns and ipaddress.ip_address(internal_dns) in network:
         raise core.Problem('Subnet overlaps the internal DNS address')
+    if state.value(con, 'as_activated') == '1':
+        import as_profiles
+        as_profiles.check_networks([{'address': str(network)}], internal_dns)
     for row in con.execute('SELECT address FROM profiles'):
         if network.overlaps(ipaddress.ip_interface(row['address']).network): raise core.Problem('Subnet overlaps another connection')
     iface=f'ac{b}{n}'; port=core.number(data.get('port'),1024,65535)

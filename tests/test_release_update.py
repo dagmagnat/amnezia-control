@@ -18,12 +18,12 @@ class ReleaseTests(unittest.TestCase):
             tar.addfile(item, io.BytesIO(body))
         data = blob.getvalue()
         digest = '0'*64 if mismatch else hashlib.sha256(data).hexdigest()
-        release = {'draft':False,'prerelease':False,'tag_name':'v0.7.3','assets':[
+        release = {'draft':False,'prerelease':True,'tag_name':'beta-v0.7.8-1','assets':[
             {'name':'SHA256SUMS','browser_download_url':'https://example.test/sums'},
-            {'name':'amnezia-control-0.7.3.tar.gz','browser_download_url':'https://example.test/archive'}]}
+            {'name':'amnezia-control-beta-v0.7.8-1.tar.gz','browser_download_url':'https://example.test/archive'}]}
         def urlopen(request, timeout):
             url = request.full_url
-            return io.BytesIO(data if url.endswith('/archive') else (digest+'  amnezia-control-0.7.3.tar.gz\n').encode() if url.endswith('/sums') else json.dumps(release).encode())
+            return io.BytesIO(data if url.endswith('/archive') else (digest+'  amnezia-control-beta-v0.7.8-1.tar.gz\n').encode() if url.endswith('/sums') else json.dumps([{'draft':False,'prerelease':False,'tag_name':'v0.7.7'}, release]).encode())
         with tempfile.TemporaryDirectory() as temp:
             output=Path(temp)/'source'
             with patch('sys.argv',['download',str(output),'']), patch('urllib.request.urlopen',side_effect=urlopen):

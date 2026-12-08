@@ -171,7 +171,7 @@ function preferred(c){return (c.versions||[]).find(v=>v.id===(c.download_variant
 function protocolLabel(v){
  return v.version==='legacy'?'WireGuard / legacy':v.protocol==='wireguard'?'WireGuard':'AWG '+v.version;
 }
-function configPath(id,variant){return `/api/clients/${id}/config?variant=${variant}`;}
+function configPath(id,variant,mode='standard'){return `/api/clients/${id}/config?variant=${variant}&mode=${mode}`;}
 function lastSeenTimestamp(client){
  return Math.max(Number(client.last_seen)||0,Number(client.handshake)||0);
 }
@@ -334,15 +334,16 @@ $('#viewConfig').onclick=async()=>{
  status.textContent=t('configLoading');
  dialog.showModal();
  try{
-  const response=await fetch(configPath(id,variant),{cache:'no-store',signal:request.signal});
+  const response=await fetch(configPath(id,variant,$('#exportMode').value),{cache:'no-store',signal:request.signal});
   if(response.status===401){showLogin();return;}
-  if(!response.ok||!response.headers.get('Content-Type')?.startsWith('text/plain'))throw Error(t('configFailed'));
+  if(!response.ok)throw Error((await response.json()).error || t('configFailed'));
+  if(!response.headers.get('Content-Type')?.startsWith('text/plain'))throw Error(t('configFailed'));
   const configuration=await response.text();
   if(!dialog.open||configRequest!==request)return;
   field.value=configuration;
   field.hidden=false;$('#copyConfig').disabled=false;status.textContent='';
- }catch{
-  if(dialog.open&&configRequest===request)status.textContent=t('configFailed');
+ }catch(error){
+  if(dialog.open&&configRequest===request)status.textContent=error.message || t('configFailed');
  }
 };
 $('#configDialog').addEventListener('close',()=>{
@@ -367,19 +368,19 @@ $('#copyConfig').onclick=async()=>{
  }
  if($('#configDialog').open&&configRequest===request)status.textContent=t(copied?'configCopied':'configCopyManual');
 };
-function showQR(id,variant=null){
+function showQR(id,variant=null,mode='standard'){
  const c=data.clients.find(c=>c.id===id);if(!c)return;if(variant===null)variant=c.download_variant_id||0;
  const v=(c.versions||[]).find(v=>v.id===variant)||c;
- const url=`/api/clients/${id}/qr?variant=${variant}`,image=$('#qrImage');
- $('#qrClientLabel').textContent=c.name+' · '+(v.protocol==='wireguard'?'WireGuard':'AmneziaWG '+v.version);
+ const url=`/api/clients/${id}/qr?variant=${variant}&mode=${mode}`,image=$('#qrImage');
+ $('#qrClientLabel').textContent=c.name+' · '+(mode==='as'?'AS ':'')+(v.protocol==='wireguard'?'WireGuard':'AmneziaWG '+v.version);
  $('#qrStatus').textContent=t('qrLoading');$('#qrStatus').hidden=false;image.hidden=true;
  image.onload=()=>{image.hidden=false;$('#qrStatus').hidden=true;};
  image.onerror=()=>{image.hidden=true;$('#qrStatus').hidden=false;$('#qrStatus').textContent=t('qrFailed');};
- image.src=url;$('#downloadQr').href=url;$('#downloadQr').download=`client-${id}${variant?'-v'+variant:''}-qr.png`;
+ image.src=url;$('#downloadQr').href=url;$('#downloadQr').download=`${mode==='as'?'as-':''}client-${id}${variant?'-v'+variant:''}-qr.png`;
  $('#qrDialog').showModal();
 }
 $('#qrDialog').addEventListener('close',()=>{const image=$('#qrImage');image.onload=null;image.onerror=null;image.removeAttribute('src');image.hidden=true;$('#downloadQr').removeAttribute('href');});
-$('#showQr').onclick=()=>showQR(Number($('#clientForm').elements.id.value),Number($('#downloadVersion').value)||0);
+$('#showQr').onclick=()=>showQR(Number($('#clientForm').elements.id.value),Number($('#downloadVersion').value)||0,$('#exportMode').value);
 $('#clientForm').onsubmit=async e=>{e.preventDefault();const form=e.target,id=form.elements.id.value;const payload={name:form.elements.name.value,description:form.description.value,quota_bytes:Math.round(Number(form.quota_gb.value)*1073741824),expires_at:form.expires_at.value?Math.floor(new Date(form.expires_at.value).getTime()/1000):''};
  if(id)Object.assign(payload,{endpoint:form.endpoint.value,enabled:form.enabled.checked,reset_usage:form.reset_usage.checked,download_variant_id:Number($('#downloadVersion').value)||0});else Object.assign(payload,{protocol:form.querySelector('[name=client_protocol]:checked').value,version:form.client_version.value,count:Number(form.count.value)});
  const button=form.querySelector('button.primary');button.disabled=true;if(!id)$('#clientError').textContent=t('creating');
@@ -485,6 +486,47 @@ translate();
 
 Object.assign(en,{settingsGeneral:'VPN & DNS',settingsPassword:'Password',settingsVpnHeading:'VPN, DNS and language',settingsAccess:'Address & backups'});
 Object.assign(ru,{settingsGeneral:'VPN и DNS',settingsPassword:'Пароль',settingsVpnHeading:'VPN, DNS и язык'});
+Object.assign(ru,{
+ asIntro:'Выборочный VPN для WireGuard и AmneziaWG. Изменения доменов применяются без перевыпуска профиля.',
+ asMode:'Режим AS',asOff:'Выключен',asList:'Только мой список',asExceptRu:'Все домены, кроме российских',
+ asDomains:'Домены через VPN',asExclusions:'Домены напрямую',asIps:'IPv4 / CIDR для новых профилей',
+ asIpNote:'Изменение реальных IP-маршрутов требует нового файла. GeoIP применяется к адресам из DNS-ответов.',
+ asEndpoints:'Автоматические исключения Endpoint',asExport:'Тип конфигурации',asStandard:'Обычная',
+ asReady:'Резолвер AS готов',asStarting:'Резолвер AS запускается',asFailed:'Ошибка AS. Проверьте журнал ac-as.'
+});
+Object.assign(en,{
+ asIntro:'Selective VPN for WireGuard and AmneziaWG. Domain changes apply without reissuing profiles.',
+ asMode:'AS mode',asOff:'Off',asList:'Only my rules',asExceptRu:'All domains except Russian destinations',
+ asDomains:'Domains through VPN',asExclusions:'Direct domains',asIps:'IPv4 / CIDR for new profiles',
+ asIpNote:'Changing direct IP routes requires a new file. GeoIP applies to addresses from DNS answers.',
+ asEndpoints:'Automatic endpoint exceptions',asExport:'Configuration type',asStandard:'Standard',
+ asReady:'AS resolver ready',asStarting:'AS resolver starting',asFailed:'AS failed. Check the ac-as journal.'
+});
+function renderAsStatus(result){
+ const key={ready:'asReady',off:'asOff',starting:'asStarting',failed:'asFailed'}[result.status] || 'asStarting';
+ $('#asStatus').textContent=t(key);
+ $('#asEndpoints').textContent=result.endpoints.join(', ') || '—';
+}
+async function loadAs(){
+ try{
+  const result=await api('as');
+  for(const [key,value] of Object.entries(result.policy))$('#asForm').elements[key].value=value;
+  renderAsStatus(result);
+  $('#asError').textContent='';
+ }catch(error){$('#asError').textContent=error.message;}
+}
+$('#asForm').onsubmit=async event=>{
+ event.preventDefault();
+ const form=event.currentTarget,button=form.querySelector('button[type=submit]');
+ button.disabled=true;$('#asError').textContent='';
+ try{
+  await api('as',{method:'PUT',body:JSON.stringify(Object.fromEntries(new FormData(form)))});
+  await loadAs();toast(t('saved'));
+  setTimeout(async()=>{try{renderAsStatus(await api('as'));}catch{}},2600);
+ }catch(error){$('#asError').textContent=error.message;}
+ finally{button.disabled=false;}
+};
+$('.settings-tabs').addEventListener('click',event=>{if(event.target.closest('[data-settings-tab=as]'))loadAs();});
 $('.settings-tabs').onclick=e=>{const button=e.target.closest('[data-settings-tab]');if(!button)return;$('#settingsPage').dataset.tab=button.dataset.settingsTab;document.querySelector('[data-settings-pane='+button.dataset.settingsTab+']').scrollTop=0;$$('[data-settings-tab]').forEach(el=>el.setAttribute('aria-pressed',String(el===button)));};
 translate();
 
@@ -493,9 +535,10 @@ $('#downloadVersion').onchange=()=>{
  const c=data.clients.find(c=>c.id===id);
  if(!c)return;
  const available=(c.versions||[]).find(v=>v.id===variant)?.downloadable??c.downloadable;
- $('#downloadConfig').href=configPath(id,variant);
+ $('#downloadConfig').href=configPath(id,variant,$('#exportMode').value);
  for(const selector of ['#downloadConfig','#showQr','#viewConfig'])$(selector).hidden=!available;
 };
+$('#exportMode').onchange=()=>$('#downloadVersion').onchange();
 $('#addVersion').onclick=()=>{versionClientId=0;versionIds=selectedIds.size?[...selectedIds]:data.clients.map(c=>c.id);$('#versionSummary').textContent=(lang==='ru'?'Клиентов: ':'Clients: ')+versionIds.length+(selectedIds.size?'':(lang==='ru'?' · все клиенты':' · all clients'));$('#versionError').classList.remove('success-text');$('#versionError').textContent='';$('#versionBundle').hidden=true;$('#confirmVersion').hidden=false;$('#targetVersion').disabled=false;$('#versionDialog').showModal();};
 $('#confirmVersion').onclick=async()=>{const button=$('#confirmVersion'),version=$('#targetVersion').value;button.disabled=true;$('#versionError').classList.remove('success-text');$('#versionError').textContent=t('creating');try{const result=await api('clients/add-version',{method:'POST',body:JSON.stringify({ids:versionIds,version,set_primary:$('#versionPrimary').checked})});await load();if(versionClientId){const c=data.clients.find(c=>c.id===versionClientId),v=c.versions.find(v=>v.protocol==='amneziawg'&&v.version===version);$('#downloadVersion').innerHTML=c.versions.map(v=>`<option value="${v.id}">${esc(v.protocol==='wireguard'?'WireGuard':'AmneziaWG '+v.version)} · ${esc(v.address)}</option>`).join('');if(v)$('#downloadVersion').value=String(v.id);$('#downloadVersion').onchange();}$('#versionError').classList.add('success-text');$('#versionError').textContent=(lang==='ru'?'Добавлено: ':'Added: ')+result.created+(lang==='ru'?' · уже есть: ':' · already available: ')+result.skipped;$('#versionBundle').href='/api/clients/version-bundle?version='+encodeURIComponent(version)+'&ids='+versionIds.join(',');$('#versionBundle').hidden=false;button.hidden=true;$('#targetVersion').disabled=true;}catch(e){$('#versionError').classList.remove('success-text');$('#versionError').textContent=e.message;}finally{button.disabled=false;}};
 

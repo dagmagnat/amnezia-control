@@ -28,7 +28,7 @@ PY
 # Copy stable files before running tar. Runtime logs, sockets, binaries and
 # the Cloudflare device registration are regenerated on the destination.
 for path in /etc/amnezia-control /etc/wireguard /etc/amnezia/amneziawg \
-            /etc/nginx/sites-available/amnezia-control /etc/systemd/system/amnezia-control.service /etc/systemd/system/ac-dns.service \
+            /etc/nginx/sites-available/amnezia-control /etc/systemd/system/amnezia-control.service /etc/systemd/system/ac-dns.service /etc/systemd/system/ac-as.service \
             /var/lib/amnezia-control/warp/config.json /var/lib/amnezia-control/warp/restore-pending.json; do
   [[ ! -e $path ]] || cp -a --parents "$path" "$WORK/"
 done

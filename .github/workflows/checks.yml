@@ -12,3 +12,10 @@ jobs:
       - run: for file in scripts/*.sh; do bash -n "$file"; done
       - run: bash tests/test-health-check.sh
       - run: node --test tests/test_panel_ui.mjs
+      - name: Validate AS DNS and destination translation in isolated namespaces
+        run: |
+          python3 -m venv /tmp/ac-as-test
+          /tmp/ac-as-test/bin/pip install dnslib==0.9.26
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq nftables iptables iproute2
+          sudo bash tests/test-as-network.sh /tmp/ac-as-test/bin/python
