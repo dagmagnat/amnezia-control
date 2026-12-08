@@ -17,6 +17,17 @@ sudo bash /tmp/ac-install.sh
 
 Установщик предложит язык, логин, пароль, порт и адрес панели. Исходники первоначальной установки загружаются из main; обновление установленной панели использует стабильные релизы.
 
+## Установка Beta
+
+AS Beta добавляет выборочные профили WireGuard и AmneziaWG. Устанавливайте на отдельный чистый тестовый VPS.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/dagmagnat/amnezia-control/beta/scripts/install-beta.sh -o /tmp/ac-install-beta.sh
+sudo bash /tmp/ac-install-beta.sh
+```
+
+[Инструкция по проверке](https://github.com/dagmagnat/amnezia-control/blob/beta/docs/AS-BETA.md).
+
 ## Обновление
 
 Для перехода со старого updater один раз скачайте новый:
