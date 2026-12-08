@@ -184,10 +184,17 @@ def runtime_status():
     return 'starting'
 
 
+def export_status(con):
+    if settings(con)['mode'] == 'off':
+        return 'off'
+    status = runtime_status()
+    return status if status in ('ready', 'failed') else 'starting'
+
+
 def export(con, text):
-    policy = settings(con)
-    if policy['mode'] == 'off' or runtime_status() != 'ready':
+    if export_status(con) != 'ready':
         raise Problem('Enable AS and wait for its DNS service to be ready', 409)
+    policy = settings(con)
     lines = text.splitlines()
     endpoint = next(line.partition(' = ')[2] for line in lines if line.startswith('Endpoint = '))
     name = endpoint_host(endpoint)

@@ -102,6 +102,8 @@ class ASExportAPITests(unittest.TestCase):
     post = fixtures.ApiTests.post
 
     def test_as_export_and_qr_use_selected_protocol_with_standard_export_unchanged(self):
+        with patch.object(as_profiles, 'runtime_status', return_value='ready'):
+            self.assertEqual(self.client.get('/api/summary').json['as_status'], 'off')
         wg = self.post('profiles', {'name': 'WG', 'protocol': 'wireguard',
                                     'endpoint': 'wg.example.net:51820', 'port': 51820})
         self.assertEqual(wg.status_code, 201, wg.json)
@@ -117,6 +119,7 @@ class ASExportAPITests(unittest.TestCase):
                 self.assertEqual(created.status_code, 201, created.json)
                 path = '/api/clients/' + str(created.json['ids'][0])
                 with patch.object(as_profiles, 'runtime_status', return_value='ready'):
+                    self.assertEqual(self.client.get('/api/summary').json['as_status'], 'ready')
                     full = self.client.get(path + '/config').text
                     selective = self.client.get(path + '/config?mode=as')
                     self.assertEqual(selective.status_code, 200, selective.text)

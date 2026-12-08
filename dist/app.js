@@ -244,8 +244,19 @@ function renderClients(){
  renderClientSort(sort);
  $('#tableCount').textContent=visibleClients.length+' / '+data.clients.length;$('#empty').hidden=visibleClients.length>0;$('#empty').textContent=page==='overview'&&filter==='online'?t('noOnline'):data.clients.length?t('noMatches'):t('noClients');
  $$('#overviewFilters [data-quick-filter]').forEach(el=>{el.setAttribute('aria-pressed',String(el.dataset.quickFilter===filter));el.querySelector('b').textContent=data.clients.filter(c=>matchesStatus(c,el.dataset.quickFilter)).length;});
- $('#clientRows').innerHTML=visibleClients.map(c=>{const main=preferred(c);return `<tr data-row="${c.id}"><td class="select-cell"><input type="checkbox" data-select-client="${c.id}" aria-label="${t('selectClient')}: ${esc(c.name)}"></td><td class="identity-cell"><button class="client-name" data-client="${c.id}">${esc(c.name)}</button><small class="client-address">${esc(main.address)}</small>${c.description?`<p class="client-description">${esc(c.description)}</p>`:''}</td><td class="protocol-cell">${esc(protocolLabel(main))}${c.versions&&c.versions.length>1?`<small class="additional-versions">+ ${c.versions.filter(v=>v.id!==(c.download_variant_id||0)).map(v=>(v.protocol==='wireguard'?'WG':'AWG '+esc(v.version))).join(' · ')}</small>`:''}</td><td class="traffic-cell">${bytes(c.used_bytes)}<small>${c.quota_bytes?'/ '+bytes(c.quota_bytes):t('unlimited')}</small></td><td class="last-seen-cell" data-label="${esc(t('lastSeen'))}">${lastSeenDetails(c)}</td><td class="expires-cell">${date(c.expires_at)}</td><td class="status-cell" data-label="${esc(t('status'))}">${clientStatusCell(c)}</td><td class="actions-cell"><div class="row-actions"><button data-client="${c.id}">${t('edit')}</button>${c.downloadable?`<a class="button icon-button download-link" href="${configPath(c.id,c.download_variant_id||0)}" download title="${t('download')}" aria-label="${t('download')}: ${esc(c.name)}">${downloadIcon}</a><button data-qr="${c.id}" aria-label="QR: ${esc(c.name)}">QR</button>`:`<small>${t('noKey')}</small>`}${clientAccessButton(c)}</div></td></tr>`;}).join('');
+ $('#clientRows').innerHTML=visibleClients.map(c=>{const main=preferred(c);return `<tr data-row="${c.id}"><td class="select-cell"><input type="checkbox" data-select-client="${c.id}" aria-label="${t('selectClient')}: ${esc(c.name)}"></td><td class="identity-cell"><button class="client-name" data-client="${c.id}">${esc(c.name)}</button><small class="client-address">${esc(main.address)}</small>${c.description?`<p class="client-description">${esc(c.description)}</p>`:''}</td><td class="protocol-cell">${esc(protocolLabel(main))}${c.versions&&c.versions.length>1?`<small class="additional-versions">+ ${c.versions.filter(v=>v.id!==(c.download_variant_id||0)).map(v=>(v.protocol==='wireguard'?'WG':'AWG '+esc(v.version))).join(' · ')}</small>`:''}</td><td class="traffic-cell">${bytes(c.used_bytes)}<small>${c.quota_bytes?'/ '+bytes(c.quota_bytes):t('unlimited')}</small></td><td class="last-seen-cell" data-label="${esc(t('lastSeen'))}">${lastSeenDetails(c)}</td><td class="expires-cell">${date(c.expires_at)}</td><td class="status-cell" data-label="${esc(t('status'))}">${clientStatusCell(c)}</td><td class="actions-cell"><div class="row-actions"><button data-client="${c.id}">${t('edit')}</button>${clientAsButton(c)}${c.downloadable?`<a class="button icon-button download-link" href="${configPath(c.id,c.download_variant_id||0)}" download title="${t('download')}" aria-label="${t('download')}: ${esc(c.name)}">${downloadIcon}</a><button data-qr="${c.id}" aria-label="QR: ${esc(c.name)}">QR</button>`:`<small>${t('noKey')}</small>`}${clientAccessButton(c)}</div></td></tr>`;}).join('');
  renderSelection();
+}
+function asUnavailableKey(client,status){
+ if(status==='off'||!status)return 'asEnableHint';
+ if(status==='failed')return 'asFailed';
+ if(status!=='ready')return 'asStarting';
+ return client.downloadable?'':'noKey';
+}
+function clientAsButton(client){
+ const hint=asUnavailableKey(client,data.as_status);
+ const attributes=hint?` aria-disabled="true" title="${esc(t(hint))}" aria-label="${esc(t('openAs')+'. '+t(hint))}"`:'';
+ return `<button type="button" class="client-as" data-client-as="${client.id}"${attributes}>${t('openAs')}</button>`;
 }
 function clientAccessButton(c){
  const action=t(c.enabled?'accessDisable':'accessEnable');
@@ -290,13 +301,19 @@ $('#logout').onclick=async()=>{try{await api('logout',{method:'POST'});}finally{
 $('#nav').onclick=e=>{const b=e.target.closest('[data-page]');if(b){choosePage(b.dataset.page);closeMenu();}};$('#refresh').onclick=()=>load();
 $('#search').oninput=changeFilter;$('#statusFilter').onchange=changeFilter;$('#sortOrder').onchange=renderClients;$('#accountSettings').onclick=()=>{choosePage('settings');closeMenu();};
 $$('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).close());
-function showClient(id){const form=$('#clientForm');form.reset();const c=data.clients.find(c=>c.id===id);$('#clientError').textContent='';$('#clientCreation').hidden=!!c;$('#clientExisting').hidden=!c;$('#deleteClient').hidden=!c;$('#clientDialogTitle').textContent=c?c.name:t('createClient');form.querySelector('button.primary').textContent=c?t('save'):t('createAction');form.elements.id.value=c?c.id:'';$('#clientLimits').open=false;updateClientProtocol();
+function showClient(id,mode='standard'){const form=$('#clientForm');form.reset();$('#exportMode').value=mode;const c=data.clients.find(c=>c.id===id);$('#clientError').textContent='';$('#clientCreation').hidden=!!c;$('#clientExisting').hidden=!c;$('#deleteClient').hidden=!c;$('#clientDialogTitle').textContent=c?c.name+(mode==='as'?' · AS':''):t('createClient');form.querySelector('button.primary').textContent=c?t('save'):t('createAction');form.elements.id.value=c?c.id:'';$('#clientLimits').open=false;updateClientProtocol();
  if(c){for(const k of ['name','description','endpoint'])form.elements[k].value=c[k]||'';form.quota_gb.value=c.quota_bytes/1073741824;form.expires_at.value=dtInput(c.expires_at);form.enabled.checked=!!c.enabled;$('#downloadVersion').innerHTML=(c.versions||[{id:0,protocol:c.protocol,version:c.version,address:c.address}]).map(v=>`<option value="${v.id}">${esc(v.protocol==='wireguard'?'WireGuard':'AmneziaWG '+v.version)} · ${esc(v.address)}</option>`).join('');$('#downloadVersion').value=String(c.download_variant_id||0);$('#downloadVersion').onchange();$('#clientInfo').textContent='Public key: '+c.public_key+'\n'+date(c.created_at);}
  $('#clientDialog').showModal();}
 $('#openCreate').onclick=()=>showClient();
 function updateClientProtocol(){const value=$('#clientForm input[name=client_protocol]:checked').value;$('#clientVersionField').hidden=value==='wireguard';}
 $$('#clientForm input[name=client_protocol]').forEach(el=>el.onchange=updateClientProtocol);
 $('#clientRows').onclick=e=>{
+ const as=e.target.closest('[data-client-as]');
+ if(as){
+  const c=data.clients.find(item=>item.id===Number(as.dataset.clientAs));
+  if(c){const hint=asUnavailableKey(c,data.as_status);if(hint)toast(t(hint));else showClient(c.id,'as');}
+  return;
+ }
  const open=e.target.closest('[data-client]'),qr=e.target.closest('[data-qr]'),access=e.target.closest('[data-client-access]');
  if(open)showClient(Number(open.dataset.client));
  if(qr)showQR(Number(qr.dataset.qr));
@@ -492,6 +509,7 @@ Object.assign(ru,{
  asDomains:'Домены через VPN',asExclusions:'Домены напрямую',asIps:'IPv4 / CIDR для новых профилей',
  asIpNote:'Изменение реальных IP-маршрутов требует нового файла. GeoIP применяется к адресам из DNS-ответов.',
  asEndpoints:'Автоматические исключения Endpoint',asExport:'Тип конфигурации',asStandard:'Обычная',
+ openAs:'Открыть AS',asEnableHint:'Включите AS в настройках: выберите режим и нажмите «Сохранить».',
  asReady:'Резолвер AS готов',asStarting:'Резолвер AS запускается',asFailed:'Ошибка AS. Проверьте журнал ac-as.'
 });
 Object.assign(en,{
@@ -500,12 +518,14 @@ Object.assign(en,{
  asDomains:'Domains through VPN',asExclusions:'Direct domains',asIps:'IPv4 / CIDR for new profiles',
  asIpNote:'Changing direct IP routes requires a new file. GeoIP applies to addresses from DNS answers.',
  asEndpoints:'Automatic endpoint exceptions',asExport:'Configuration type',asStandard:'Standard',
+ openAs:'Open AS',asEnableHint:'Enable AS in Settings: choose a mode and select Save.',
  asReady:'AS resolver ready',asStarting:'AS resolver starting',asFailed:'AS failed. Check the ac-as journal.'
 });
 function renderAsStatus(result){
- const key={ready:'asReady',off:'asOff',starting:'asStarting',failed:'asFailed'}[result.status] || 'asStarting';
+ const key={ready:'asReady',off:'asEnableHint',starting:'asStarting',failed:'asFailed'}[result.status] || 'asStarting';
  $('#asStatus').textContent=t(key);
  $('#asEndpoints').textContent=result.endpoints.join(', ') || '—';
+ data.as_status=result.status;
 }
 async function loadAs(){
  try{
@@ -522,11 +542,14 @@ $('#asForm').onsubmit=async event=>{
  try{
   await api('as',{method:'PUT',body:JSON.stringify(Object.fromEntries(new FormData(form)))});
   await loadAs();toast(t('saved'));
-  setTimeout(async()=>{try{renderAsStatus(await api('as'));}catch{}},2600);
  }catch(error){$('#asError').textContent=error.message;}
  finally{button.disabled=false;}
 };
 $('.settings-tabs').addEventListener('click',event=>{if(event.target.closest('[data-settings-tab=as]'))loadAs();});
+setInterval(async()=>{
+ if(page!=='settings'||$('#settingsPage').dataset.tab!=='as'||$('#appShell').hidden)return;
+ try{renderAsStatus(await api('as'));}catch{}
+},3000);
 $('.settings-tabs').onclick=e=>{const button=e.target.closest('[data-settings-tab]');if(!button)return;$('#settingsPage').dataset.tab=button.dataset.settingsTab;document.querySelector('[data-settings-pane='+button.dataset.settingsTab+']').scrollTop=0;$$('[data-settings-tab]').forEach(el=>el.setAttribute('aria-pressed',String(el===button)));};
 translate();
 
@@ -535,6 +558,9 @@ $('#downloadVersion').onchange=()=>{
  const c=data.clients.find(c=>c.id===id);
  if(!c)return;
  const available=(c.versions||[]).find(v=>v.id===variant)?.downloadable??c.downloadable;
+ const option=$('#exportMode').options[1];
+ option.disabled=data.as_status!=='ready';
+ if(option.disabled)$('#exportMode').value='standard';
  $('#downloadConfig').href=configPath(id,variant,$('#exportMode').value);
  for(const selector of ['#downloadConfig','#showQr','#viewConfig'])$(selector).hidden=!available;
 };

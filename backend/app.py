@@ -131,12 +131,14 @@ def summary():
             profiles.append({k:v for k,v in p.items() if k!='private_key'} | {'active':not bool(error)})
         events=[dict(r) for r in con.execute('SELECT * FROM events ORDER BY id DESC LIMIT 25')]
         panel={'domain':state.value(con,'panel_domain'),'ip':state.value(con,'panel_ip'),'port':int(state.value(con,'panel_port','8080')),'language':state.value(con,'language','ru'),'vpn_host':state.value(con,'vpn_host')}
+        import as_profiles
         import client_dns
         panel.update(client_dns.config(con))
         panel['dns_status'] = client_dns.status(con)
+        as_status = as_profiles.export_status(con)
     return jsonify(clients=clients,profiles=profiles,events=events,panel=panel,
                    capabilities={'wireguard':bool(shutil.which('wg')),'amneziawg':bool(shutil.which('awg')),'generations':GENERATIONS,'client_versions':CLIENT_VERSIONS},
-                   version='0.7.8-beta.1')
+                   as_status=as_status,version='0.7.8-beta.2')
 
 @app.get('/api/warp')
 @auth
@@ -354,7 +356,7 @@ def qr(ident):
 def as_settings():
     import as_profiles
     with state.connection() as con:
-        return jsonify(policy=as_profiles.settings(con), status=as_profiles.runtime_status(),
+        return jsonify(policy=as_profiles.settings(con), status=as_profiles.export_status(con),
                        endpoints=sorted(as_profiles.endpoint_exclusions(con)))
 
 
