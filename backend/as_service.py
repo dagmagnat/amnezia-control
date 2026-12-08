@@ -1,4 +1,4 @@
-"""Private DNS and IPv4 destination mapping for AS WireGuard clients."""
+"""Private DNS and IPv4 destination mapping for AZ WireGuard clients."""
 import ipaddress
 import json
 import re
@@ -105,7 +105,7 @@ def nft(script):
 
 def elements(names):
     if any(not re.fullmatch(r'[A-Za-z0-9_-]{1,15}', name) for name in names):
-        raise Problem('Invalid AS VPN interface')
+        raise Problem('Invalid AZ VPN interface')
     return ', '.join('"' + name + '"' for name in names)
 
 
@@ -175,14 +175,14 @@ def bind_addresses():
     links = json.loads(command('ip', '-j', '-4', 'address', 'show'))
     owned = next((link for link in links if link['ifname'] == DEVICE), None)
     if owned and owned.get('ifalias') != OWNER:
-        raise Problem('AS interface name is already in use')
+        raise Problem('AZ interface name is already in use')
     for link in links:
         if link['ifname'] == DEVICE:
             continue
         for item in link.get('addr_info', []):
             network = ipaddress.IPv4Interface(f"{item['local']}/{item['prefixlen']}").network
             if network.overlaps(profiles.POOL) or any(ipaddress.IPv4Address(a) in network for a in profiles.DNS):
-                raise Problem('AS address space overlaps a local network')
+                raise Problem('AZ address space overlaps a local network')
     if not owned:
         command('ip', 'link', 'add', DEVICE, 'type', 'dummy')
         command('ip', 'link', 'set', DEVICE, 'alias', OWNER)
@@ -215,7 +215,7 @@ class Service:
                 return str(ipaddress.IPv4Address(self.known[real]))
             fake = self.next
             if fake >= int(profiles.POOL.broadcast_address):
-                raise Problem('AS address pool exhausted')
+                raise Problem('AZ address pool exhausted')
             name = str(ipaddress.IPv4Address(fake))
             with state.connection() as con:
                 nft(f'add element ip {TABLE} destinations {{ {name} : {ip} }}')
@@ -247,7 +247,7 @@ class Service:
             compiled = self.snapshot[3]
         upstreams = client_dns.addresses(dns['dns_upstreams']).split(', ')
         if any(ip in profiles.DNS for ip in upstreams):
-            raise Problem('AS DNS may not forward to itself')
+            raise Problem('AZ DNS may not forward to itself')
         self.snapshot = (policy, categories, endpoints, compiled, upstreams)
         return 'ready' if policy['mode'] != 'off' else 'off'
 

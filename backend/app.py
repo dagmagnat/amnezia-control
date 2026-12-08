@@ -138,7 +138,7 @@ def summary():
         as_status = as_profiles.export_status(con)
     return jsonify(clients=clients,profiles=profiles,events=events,panel=panel,
                    capabilities={'wireguard':bool(shutil.which('wg')),'amneziawg':bool(shutil.which('awg')),'generations':GENERATIONS,'client_versions':CLIENT_VERSIONS},
-                   as_status=as_status,version='0.7.8-beta.2')
+                   as_status=as_status,version='0.7.8-beta.3')
 
 @app.get('/api/warp')
 @auth
@@ -334,7 +334,7 @@ def config(ident):
     mode=request.args.get('mode','standard')
     with state.LOCK,state.connection() as con:
         c=client_by_id(con,ident); text=versions.configuration(con,c,number(request.args.get('variant',c['download_variant_id']),0,10**10),mode)
-    prefix='as-client' if mode=='as' else 'client'
+    prefix='az-client' if mode=='as' else 'client'
     return app.response_class(text,mimetype='text/plain',headers={'Content-Disposition':f'attachment; filename="{prefix}-{ident}.conf"'})
 
 @app.get('/api/clients/<int:ident>/qr')
@@ -370,16 +370,16 @@ def as_save():
     categories=as_profiles.fetch_categories(policy) if policy['mode']!='off' else {}
     with state.LOCK,state.connection() as con:
         if state.value(con,'as_policy')!=previous:
-            raise Problem('AS policy changed during download. Reload it and try again.',409)
+            raise Problem('AZ policy changed during download. Reload it and try again.',409)
         if policy['mode']!='off':
             as_profiles.check_networks(con.execute('SELECT address FROM profiles'),
                                        state.value(con,'dns_internal'))
             if any(address in as_profiles.DNS for address in state.value(con,'dns_upstreams').replace(' ','').split(',')):
-                raise Problem('Choose external upstreams for AS DNS')
+                raise Problem('Choose external upstreams for AZ DNS')
             state.put(con,'as_activated','1')
         state.put(con,'as_policy',json.dumps(policy))
         state.put(con,'as_categories',json.dumps(categories))
-        state.audit(con,'AS routing policy updated')
+        state.audit(con,'AZ routing policy updated')
     return jsonify(ok=True)
 
 @app.post('/api/import')
@@ -449,7 +449,7 @@ def settings():
             }, [dict(row) for row in con.execute('SELECT * FROM profiles')])
             import as_profiles
             if dns['dns_internal'] in as_profiles.DNS or any(server in as_profiles.DNS for server in dns['dns_upstreams'].split(', ')):
-                raise Problem('These DNS addresses are reserved for AS profiles')
+                raise Problem('These DNS addresses are reserved for AZ profiles')
             if dns['dns_internal'] and os.name == 'posix':
                 if not shutil.which('dnsmasq'):
                     raise Problem('Install the internal DNS service with scripts/setup-dns.sh first', 503)

@@ -301,7 +301,7 @@ $('#logout').onclick=async()=>{try{await api('logout',{method:'POST'});}finally{
 $('#nav').onclick=e=>{const b=e.target.closest('[data-page]');if(b){choosePage(b.dataset.page);closeMenu();}};$('#refresh').onclick=()=>load();
 $('#search').oninput=changeFilter;$('#statusFilter').onchange=changeFilter;$('#sortOrder').onchange=renderClients;$('#accountSettings').onclick=()=>{choosePage('settings');closeMenu();};
 $$('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).close());
-function showClient(id,mode='standard'){const form=$('#clientForm');form.reset();$('#exportMode').value=mode;const c=data.clients.find(c=>c.id===id);$('#clientError').textContent='';$('#clientCreation').hidden=!!c;$('#clientExisting').hidden=!c;$('#deleteClient').hidden=!c;$('#clientDialogTitle').textContent=c?c.name+(mode==='as'?' · AS':''):t('createClient');form.querySelector('button.primary').textContent=c?t('save'):t('createAction');form.elements.id.value=c?c.id:'';$('#clientLimits').open=false;updateClientProtocol();
+function showClient(id,mode='standard'){const form=$('#clientForm');form.reset();$('#exportMode').value=mode;const c=data.clients.find(c=>c.id===id);$('#clientError').textContent='';$('#clientCreation').hidden=!!c;$('#clientExisting').hidden=!c;$('#deleteClient').hidden=!c;$('#clientDialogTitle').textContent=c?c.name+(mode==='as'?' · AZ':''):t('createClient');form.querySelector('button.primary').textContent=c?t('save'):t('createAction');form.elements.id.value=c?c.id:'';$('#clientLimits').open=false;updateClientProtocol();
  if(c){for(const k of ['name','description','endpoint'])form.elements[k].value=c[k]||'';form.quota_gb.value=c.quota_bytes/1073741824;form.expires_at.value=dtInput(c.expires_at);form.enabled.checked=!!c.enabled;$('#downloadVersion').innerHTML=(c.versions||[{id:0,protocol:c.protocol,version:c.version,address:c.address}]).map(v=>`<option value="${v.id}">${esc(v.protocol==='wireguard'?'WireGuard':'AmneziaWG '+v.version)} · ${esc(v.address)}</option>`).join('');$('#downloadVersion').value=String(c.download_variant_id||0);$('#downloadVersion').onchange();$('#clientInfo').textContent='Public key: '+c.public_key+'\n'+date(c.created_at);}
  $('#clientDialog').showModal();}
 $('#openCreate').onclick=()=>showClient();
@@ -389,7 +389,7 @@ function showQR(id,variant=null,mode='standard'){
  const c=data.clients.find(c=>c.id===id);if(!c)return;if(variant===null)variant=c.download_variant_id||0;
  const v=(c.versions||[]).find(v=>v.id===variant)||c;
  const url=`/api/clients/${id}/qr?variant=${variant}&mode=${mode}`,image=$('#qrImage');
- $('#qrClientLabel').textContent=c.name+' · '+(mode==='as'?'AS ':'')+(v.protocol==='wireguard'?'WireGuard':'AmneziaWG '+v.version);
+ $('#qrClientLabel').textContent=c.name+' · '+(mode==='as'?'AZ ':'')+(v.protocol==='wireguard'?'WireGuard':'AmneziaWG '+v.version);
  $('#qrStatus').textContent=t('qrLoading');$('#qrStatus').hidden=false;image.hidden=true;
  image.onload=()=>{image.hidden=false;$('#qrStatus').hidden=true;};
  image.onerror=()=>{image.hidden=true;$('#qrStatus').hidden=false;$('#qrStatus').textContent=t('qrFailed');};
@@ -505,21 +505,21 @@ Object.assign(en,{settingsGeneral:'VPN & DNS',settingsPassword:'Password',settin
 Object.assign(ru,{settingsGeneral:'VPN и DNS',settingsPassword:'Пароль',settingsVpnHeading:'VPN, DNS и язык'});
 Object.assign(ru,{
  asIntro:'Выборочный VPN для WireGuard и AmneziaWG. Изменения доменов применяются без перевыпуска профиля.',
- asMode:'Режим AS',asOff:'Выключен',asList:'Только мой список',asExceptRu:'Все домены, кроме российских',
+ asMode:'Режим AZ',asOff:'Выключен',asList:'Только мой список',asExceptRu:'Все домены, кроме российских',
  asDomains:'Домены через VPN',asExclusions:'Домены напрямую',asIps:'IPv4 / CIDR для новых профилей',
  asIpNote:'Изменение реальных IP-маршрутов требует нового файла. GeoIP применяется к адресам из DNS-ответов.',
  asEndpoints:'Автоматические исключения Endpoint',asExport:'Тип конфигурации',asStandard:'Обычная',
- openAs:'Открыть AS',asEnableHint:'Включите AS в настройках: выберите режим и нажмите «Сохранить».',
- asReady:'Резолвер AS готов',asStarting:'Резолвер AS запускается',asFailed:'Ошибка AS. Проверьте журнал ac-as.'
+ openAs:'Открыть AZ',asEnableHint:'Включите AZ в настройках: выберите режим и нажмите «Сохранить».',
+ asReady:'Резолвер AZ готов',asStarting:'Резолвер AZ запускается',asFailed:'Ошибка AZ. Проверьте журнал ac-as.'
 });
 Object.assign(en,{
  asIntro:'Selective VPN for WireGuard and AmneziaWG. Domain changes apply without reissuing profiles.',
- asMode:'AS mode',asOff:'Off',asList:'Only my rules',asExceptRu:'All domains except Russian destinations',
+ asMode:'AZ mode',asOff:'Off',asList:'Only my rules',asExceptRu:'All domains except Russian destinations',
  asDomains:'Domains through VPN',asExclusions:'Direct domains',asIps:'IPv4 / CIDR for new profiles',
  asIpNote:'Changing direct IP routes requires a new file. GeoIP applies to addresses from DNS answers.',
  asEndpoints:'Automatic endpoint exceptions',asExport:'Configuration type',asStandard:'Standard',
- openAs:'Open AS',asEnableHint:'Enable AS in Settings: choose a mode and select Save.',
- asReady:'AS resolver ready',asStarting:'AS resolver starting',asFailed:'AS failed. Check the ac-as journal.'
+ openAs:'Open AZ',asEnableHint:'Enable AZ in Settings: choose a mode and select Save.',
+ asReady:'AZ resolver ready',asStarting:'AZ resolver starting',asFailed:'AZ failed. Check the ac-as journal.'
 });
 function renderAsStatus(result){
  const key={ready:'asReady',off:'asEnableHint',starting:'asStarting',failed:'asFailed'}[result.status] || 'asStarting';

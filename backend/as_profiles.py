@@ -1,4 +1,4 @@
-"""Selective WG/AWG exports and DNS policies for the experimental AS service."""
+"""Selective WG/AWG exports and DNS policies for the AZ service."""
 import bisect
 import ipaddress
 import json
@@ -22,24 +22,24 @@ def tokens(value):
 
 def validate(value):
     if not isinstance(value, dict) or set(value) != DEFAULT.keys():
-        raise Problem('Invalid AS settings')
+        raise Problem('Invalid AZ settings')
     if value['mode'] not in ('off', 'list', 'except-ru'):
-        raise Problem('Invalid AS routing mode')
+        raise Problem('Invalid AZ routing mode')
     result = {'mode': value['mode']}
     for field in ('domains', 'exclusions', 'ips', 'geosite', 'geoip'):
         raw = value[field]
         if not isinstance(raw, str) or len(raw) > 32000:
-            raise Problem('AS list is too large')
+            raise Problem('AZ list is too large')
         items = tokens(raw)
         if field in ('domains', 'exclusions'):
             if len(items) > 1500:
-                raise Problem('AS supports up to 1500 manual domains per list')
+                raise Problem('AZ supports up to 1500 manual domains per list')
             items = [host(name.removeprefix('*.')) for name in items]
             if any(not re.search('[a-z]', name) or ':' in name for name in items):
                 raise Problem('Enter domain names in the domain lists')
         elif field == 'ips':
             if len(items) > 40:
-                raise Problem('AS supports up to 40 direct IPv4 routes per export')
+                raise Problem('AZ supports up to 40 direct IPv4 routes per export')
             try:
                 networks = [ipaddress.IPv4Network(item) for item in items]
             except ValueError as exc:
@@ -167,11 +167,11 @@ def endpoint_exclusions(con):
 def check_networks(profiles, dns_internal):
     reserved = [POOL, *(ipaddress.IPv4Network(address + '/32') for address in DNS)]
     if dns_internal in DNS:
-        raise Problem('AS DNS addresses are reserved; choose another address for the ordinary resolver')
+        raise Problem('AZ DNS addresses are reserved; choose another address for the ordinary resolver')
     for profile in profiles:
         network = ipaddress.ip_interface(profile['address']).network
         if any(network.overlaps(route) for route in reserved):
-            raise Problem('An existing VPN subnet overlaps the AS address space')
+            raise Problem('An existing VPN subnet overlaps the AZ address space')
 
 
 def runtime_status():
@@ -193,17 +193,17 @@ def export_status(con):
 
 def export(con, text):
     if export_status(con) != 'ready':
-        raise Problem('Enable AS and wait for its DNS service to be ready', 409)
+        raise Problem('Enable AZ and wait for its DNS service to be ready', 409)
     policy = settings(con)
     lines = text.splitlines()
     endpoint = next(line.partition(' = ')[2] for line in lines if line.startswith('Endpoint = '))
     name = endpoint_host(endpoint)
     for address in DNS:
         if name == address:
-            raise Problem('Endpoint overlaps the AS DNS addresses')
+            raise Problem('Endpoint overlaps the AZ DNS addresses')
     try:
         if ipaddress.ip_address(name) in POOL:
-            raise Problem('Endpoint overlaps the AS service subnet')
+            raise Problem('Endpoint overlaps the AZ service subnet')
     except ValueError:
         pass
     history = set(json.loads(state.value(con, 'as_issued_endpoints', '[]')))

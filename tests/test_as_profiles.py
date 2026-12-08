@@ -115,17 +115,20 @@ class ASExportAPITests(unittest.TestCase):
         summary = self.client.get('/api/summary').json
         for profile in summary['profiles']:
             with self.subTest(protocol=profile['protocol']):
-                created = self.post('clients', dict(name='Test AS', profile_id=profile['id']))
+                created = self.post('clients', dict(name='Test AZ', profile_id=profile['id']))
                 self.assertEqual(created.status_code, 201, created.json)
                 path = '/api/clients/' + str(created.json['ids'][0])
                 with patch.object(as_profiles, 'runtime_status', return_value='ready'):
                     self.assertEqual(self.client.get('/api/summary').json['as_status'], 'ready')
-                    full = self.client.get(path + '/config').text
+                    full = self.client.get(path + '/config')
                     selective = self.client.get(path + '/config?mode=as')
                     self.assertEqual(selective.status_code, 200, selective.text)
-                    self.assertIn('0.0.0.0/0', full)
+                    ident = created.json['ids'][0]
+                    self.assertEqual(full.headers['Content-Disposition'], f'attachment; filename="client-{ident}.conf"')
+                    self.assertEqual(selective.headers['Content-Disposition'], f'attachment; filename="az-client-{ident}.conf"')
+                    self.assertIn('0.0.0.0/0', full.text)
                     self.assertIn('198.18.0.0/15', selective.text)
                     self.assertEqual('Jc = ' in selective.text, profile['protocol'] == 'amneziawg')
                     qr = self.client.get(path + '/qr?mode=as')
                     self.assertEqual(qr.mimetype, 'image/png')
-                    self.assertEqual(self.client.get(path + '/config').text, full)
+                    self.assertEqual(self.client.get(path + '/config').data, full.data)
