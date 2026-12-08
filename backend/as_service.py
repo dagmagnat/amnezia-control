@@ -172,7 +172,8 @@ def firewall_interfaces(names):
 
 
 def bind_addresses():
-    links = json.loads(command('ip', '-j', '-4', 'address', 'show'))
+    # iproute2 only includes the owner alias in detailed address listings.
+    links = json.loads(command('ip', '-j', '-details', '-4', 'address', 'show'))
     owned = next((link for link in links if link['ifname'] == DEVICE), None)
     if owned and owned.get('ifalias') != OWNER:
         raise Problem('AZ interface name is already in use')

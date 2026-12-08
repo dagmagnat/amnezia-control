@@ -63,14 +63,24 @@ with state.connection() as con:
         CREATE TABLE profiles(interface TEXT,address TEXT,endpoint TEXT);
         CREATE TABLE clients(endpoint TEXT);
         INSERT INTO profiles VALUES('acwg1','10.77.1.1/24','vpn.example.net:51820');''')
-    state.put(con, 'as_policy', json.dumps(as_profiles.DEFAULT | dict(mode='list', domains='youtube.com')))
+    state.put(con, 'as_policy', json.dumps(as_profiles.DEFAULT | dict(
+        mode='except-ru', domains='manual.ru', exclusions='ordinary.example.net')))
     state.put(con, 'as_activated', '1')
     state.put(con, 'dns_upstreams', '9.9.9.9')
 PY
-ip netns exec "$srv" "$python" "$root/backend/as_service.py" >"$work/as.log" 2>&1 &
-for _ in {1..30}; do grep -q '"ready"' "$work/as-status.json" 2>/dev/null && break; sleep .2; done
-if ! grep -q '"ready"' "$work/as-status.json"; then cat "$work/as.log"; exit 1; fi
-ip netns exec "$client" "$python" - <<'PY'
+start_az() {
+  rm -f -- "$work/as-status.json"
+  ip netns exec "$srv" "$python" "$root/backend/as_service.py" >"$work/as.log" 2>&1 &
+  az_pid=$!
+  for _ in {1..30}; do
+    if grep -q '"ready"' "$work/as-status.json" 2>/dev/null; then return; fi
+    sleep .2
+  done
+  cat "$work/as.log" >&2
+  return 1
+}
+check_routes() {
+  ip netns exec "$client" "$python" - <<'PY'
 from dnslib import DNSRecord
 from urllib.request import build_opener, ProxyHandler
 
@@ -80,11 +90,21 @@ def answer(name, server, tcp=False):
 fake = answer('youtube.com', '10.77.0.53')
 assert fake.startswith('198.18.'), fake
 assert answer('youtube.com', '10.77.0.54', tcp=True) == fake
+assert answer('manual.ru', '10.77.0.53') == fake
+assert answer('ordinary.ru', '10.77.0.53') == '9.9.9.9'
 assert answer('vpn.example.net', '10.77.0.53') == '9.9.9.9'
 assert answer('ordinary.example.net', '10.77.0.53') == '9.9.9.9'
 opener = build_opener(ProxyHandler({}))
 assert opener.open('http://' + fake + ':8080', timeout=2).read() == b'translated'
+print(fake)
 PY
+}
+start_az
+fake_before=$(check_routes)
+kill "$az_pid"
+wait "$az_pid"
+start_az
+[[ $(check_routes) == "$fake_before" ]]
 ip netns exec "$internet" "$python" - <<'PY'
 from dnslib import DNSRecord
 try:
