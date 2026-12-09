@@ -24,6 +24,8 @@ The installer asks for language, credentials, port and panel address. Initial in
 
 **AZ** adds selective WG/AWG profiles. The installer asks before upgrading an existing panel and creates a backup. [Beta installation and verification](docs/AS-BETA.md).
 
+[AZ setup on OpenWrt (Russian)](docs/OPENWRT-AZ.md).
+
 ## Updates
 
 To migrate an older updater, download the current bootstrap once:
