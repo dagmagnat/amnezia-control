@@ -85,9 +85,9 @@ with sqlite3.connect(sys.argv[1]) as before, sqlite3.connect(sys.argv[2]) as aft
     assert list(before.iterdump()) == list(after.iterdump())
 PY
 }
-printf 'no\n' | bash "$fixture/install-beta.sh" > "$fixture/cancel.log"
-grep -q 'Upgrade the existing panel to Beta?' "$fixture/cancel.log"
-grep -q 'Upgrade cancelled' "$fixture/cancel.log"
+printf 'n\n' | bash "$fixture/install-beta.sh" > "$fixture/cancel.log"
+grep -Fq 'Обновить существующую панель до бета-версии? [y/N]' "$fixture/cancel.log"
+grep -q 'Обновление отменено' "$fixture/cancel.log"
 [[ ! -e $fixture/services.log && ! -e $app/BETA_CHANNEL ]]
 
 if printf 'yes\n' | FAIL_HEALTH_CHECK=1 bash "$fixture/install-beta.sh" > "$fixture/failed.log" 2>&1; then

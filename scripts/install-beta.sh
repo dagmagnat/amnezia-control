@@ -18,9 +18,9 @@ if [[ $existing == yes ]]; then
   if grep -Fxq 'amnezia-control-as-beta' "$app/BETA_CHANNEL" 2>/dev/null; then
     exec bash "$app/scripts/update.sh"
   fi
-  printf 'Existing Amnezia Control installation detected.\nUpgrade the existing panel to Beta? [y/N] '
+  printf 'Обнаружена установленная панель Amnezia Control.\nОбновить существующую панель до бета-версии? [y/N] '
   if ! read -r answer || [[ ${answer,,} != y && ${answer,,} != yes ]]; then
-    printf '\nUpgrade cancelled.\n'
+    printf '\nОбновление отменено.\n'
     exit 0
   fi
   umask 077
