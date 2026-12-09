@@ -22,7 +22,7 @@ Beta и правила AZ работают на VPS. Для ручной нас�
 
 ## 2. Найдите обычный WAN DNS
 
-В SSH на OpenWrt выполните команду:
+Посмотрите список DNS-серверов в SSH-сеансе OpenWrt.
 
 ```sh
 cat /tmp/resolv.conf.d/resolv.conf.auto
@@ -30,7 +30,7 @@ cat /tmp/resolv.conf.d/resolv.conf.auto
 
 Возьмите IPv4-адрес `nameserver` из секции `# Interface wan`. Это может быть адрес
 главного роутера или DNS от провайдера. Укажите адрес, доступный через WAN даже
-при выключенном VPN. Проверьте с ним разрешение имени VPN-сервера:
+при выключенном VPN. Проверьте, что этот DNS разрешает имя VPN-сервера.
 
 ```sh
 nslookup 'ВАШ_Endpoint' 'АДРЕС_WAN_DNS'
@@ -44,7 +44,7 @@ nslookup 'ВАШ_Endpoint' 'АДРЕС_WAN_DNS'
 ## 3. Настройте DNS вручную в LuCI
 
 1. Откройте **Сеть → DHCP and DNS → Forwards**. Добавьте в **DNS Forwards**
-   три отдельные строки:
+   три отдельные строки.
 
    ```text
    10.77.0.53
