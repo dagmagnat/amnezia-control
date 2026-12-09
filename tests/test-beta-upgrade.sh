@@ -86,7 +86,7 @@ with sqlite3.connect(sys.argv[1]) as before, sqlite3.connect(sys.argv[2]) as aft
 PY
 }
 printf 'n\n' | bash "$fixture/install-beta.sh" > "$fixture/cancel.log"
-grep -Fq 'Обновить существующую панель до бета-версии? [y/N]' "$fixture/cancel.log"
+grep -Fq 'Внести изменения из бета-версии? [y/N]' "$fixture/cancel.log"
 grep -q 'Обновление отменено' "$fixture/cancel.log"
 [[ ! -e $fixture/services.log && ! -e $app/BETA_CHANNEL ]]
 

@@ -138,7 +138,7 @@ def summary():
         as_status = as_profiles.export_status(con)
     return jsonify(clients=clients,profiles=profiles,events=events,panel=panel,
                    capabilities={'wireguard':bool(shutil.which('wg')),'amneziawg':bool(shutil.which('awg')),'generations':GENERATIONS,'client_versions':CLIENT_VERSIONS},
-                   as_status=as_status,version='0.7.8-beta.7')
+                   as_status=as_status,version='0.7.8-beta.8')
 
 @app.get('/api/warp')
 @auth
