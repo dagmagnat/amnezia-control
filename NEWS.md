@@ -1,5 +1,10 @@
 # Amnezia Control
 
+## 0.7.8
+
+- Refresh the Atlas landing page and sign-in dialog with a responsive violet and cyan design.
+- Use a new Atlas symbol for visitors and restore the original Amnezia Control icon in the signed-in browser tab.
+
 ## 0.7.7
 
 - Show relative last-seen times up to 30 days, then display the local calendar date with the year and the time beneath it.
