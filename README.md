@@ -10,9 +10,12 @@
 
 Ubuntu 22.04/24.04/26.04 или Debian 12/13, root, доступный TUN и публичный IP. Откройте нужные UDP-порты у хостера. Прочитайте скрипт перед запуском.
 
+Команды ниже выполняйте на сервере от имени `root`. Если вы вошли под обычным пользователем, сначала получите root-сеанс командой `sudo -i` или `su -`.
+Если на минимальном Debian отсутствует `curl`, выполните `apt-get update && apt-get install -y curl ca-certificates`.
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/dagmagnat/amnezia-control/main/scripts/install.sh -o /tmp/ac-install.sh
-sudo bash /tmp/ac-install.sh
+bash /tmp/ac-install.sh
 ```
 
 Установщик предложит язык, логин, пароль, порт и адрес панели. Исходники первоначальной установки загружаются из main; обновление установленной панели использует стабильные релизы.
@@ -27,15 +30,15 @@ sudo bash /tmp/ac-install.sh
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/dagmagnat/amnezia-control/main/scripts/update.sh -o /tmp/ac-update.sh
-sudo bash /tmp/ac-update.sh
+bash /tmp/ac-update.sh
 ```
 
 Последующие обновления:
 
 ```bash
-sudo bash /opt/amnezia-control/scripts/update.sh
+bash /opt/amnezia-control/scripts/update.sh
 # Конкретный опубликованный релиз
-sudo bash /opt/amnezia-control/scripts/update.sh --version v0.7.3
+bash /opt/amnezia-control/scripts/update.sh --version v0.7.3
 ```
 
 Updater скачивает последний стабильный релиз и проверяет SHA-256 **до остановки панели**. При ошибке загрузки или суммы обновление не начинается. Затем сохраняются исходники и проверенная копия состояния; при ошибке обновления выполняется попытка отката. Сумма из того же GitHub-релиза не является независимой цифровой подписью. `--source ПАПКА` оставлен для проверенной локальной сборки.
@@ -43,11 +46,11 @@ Updater скачивает последний стабильный релиз и
 ## Основные команды
 
 ```bash
-sudo bash /opt/amnezia-control/scripts/status.sh
-sudo systemctl status amnezia-control
-sudo journalctl -u amnezia-control -n 80 --no-pager
-sudo bash /opt/amnezia-control/scripts/reset-password.sh
-sudo bash /opt/amnezia-control/scripts/backup.sh
+bash /opt/amnezia-control/scripts/status.sh
+systemctl status amnezia-control
+journalctl -u amnezia-control -n 80 --no-pager
+bash /opt/amnezia-control/scripts/reset-password.sh
+bash /opt/amnezia-control/scripts/backup.sh
 ```
 
 ## Как работает и переносится
@@ -59,7 +62,7 @@ sudo bash /opt/amnezia-control/scripts/backup.sh
 ## Удаление
 
 ```bash
-sudo bash /opt/amnezia-control/scripts/uninstall.sh
+bash /opt/amnezia-control/scripts/uninstall.sh
 ```
 
 Перед удалением сохраните копию вне VPS.

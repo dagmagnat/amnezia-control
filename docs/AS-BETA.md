@@ -7,19 +7,22 @@ Beta. Копии сохраняются в `/root/amnezia-control-backups/`.
 Клиенты, ключи, настройки и обычные WG/AWG-конфигурации сохраняются.
 AZ включается отдельно в «Настройки → AZ».
 
+Выполняйте команды установки и обновления от имени `root`. Если вы вошли под обычным пользователем, сначала получите root-сеанс командой `sudo -i` или `su -`.
+Если на минимальном Debian отсутствует `curl`, выполните `apt-get update && apt-get install -y curl ca-certificates`.
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/dagmagnat/amnezia-control/beta/scripts/install-beta.sh -o /tmp/ac-install-beta.sh
-sudo bash /tmp/ac-install-beta.sh
+bash /tmp/ac-install-beta.sh
 ```
 
 Для обновления уже установленной Beta:
 
 ```bash
-sudo bash /opt/amnezia-control/scripts/update.sh
+bash /opt/amnezia-control/scripts/update.sh
 ```
 
 Чистую установку можно выполнить и из проверенного архива Beta. Распакуйте его и
-запустите `sudo bash scripts/install.sh --source "$PWD"` из каталога исходников.
+запустите `bash scripts/install.sh --source "$PWD"` из каталога исходников.
 Сумма архива опубликована в `SHA256SUMS` рядом с архивом.
 
 ## Как проверить
@@ -65,6 +68,6 @@ Endpoint вне таких маршрутов. Подсети и адреса AZ
 запросы больше не получают служебные адреса. Кэшированные DNS-ответы и открытые
 соединения могут прожить дольше изменения.
 
-Журнал службы: `sudo journalctl -u ac-as -n 80 --no-pager`.
+Журнал службы можно посмотреть командой `journalctl -u ac-as -n 80 --no-pager`.
 Для сохранения AZ используйте полную резервную копию VPS: обычный переносимый
 файл панели включает WG/AWG-подключения, но не экспериментальные настройки AZ.

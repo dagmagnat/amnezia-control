@@ -10,9 +10,12 @@ A self-hosted **WireGuard and AmneziaWG control panel** for your VPS: profiles, 
 
 Ubuntu 22.04/24.04/26.04 or Debian 12/13, root, TUN and public IP. Allow required UDP ports in the hosting firewall. Review the script before running it.
 
+Run the commands below from a root shell on the server. If you signed in as a regular user, open a root shell with `sudo -i` or `su -` first.
+If a minimal Debian installation lacks `curl`, run `apt-get update && apt-get install -y curl ca-certificates`.
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/dagmagnat/amnezia-control/main/scripts/install.sh -o /tmp/ac-install.sh
-sudo bash /tmp/ac-install.sh
+bash /tmp/ac-install.sh
 ```
 
 The installer asks for language, credentials, port and panel address. Initial installation fetches main; updates to an existing panel use stable releases.
@@ -27,15 +30,15 @@ To migrate an older updater, download the current bootstrap once:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/dagmagnat/amnezia-control/main/scripts/update.sh -o /tmp/ac-update.sh
-sudo bash /tmp/ac-update.sh
+bash /tmp/ac-update.sh
 ```
 
 Subsequent updates:
 
 ```bash
-sudo bash /opt/amnezia-control/scripts/update.sh
+bash /opt/amnezia-control/scripts/update.sh
 # Specific published release
-sudo bash /opt/amnezia-control/scripts/update.sh --version v0.7.3
+bash /opt/amnezia-control/scripts/update.sh --version v0.7.3
 ```
 
 The updater fetches the latest stable release and verifies SHA-256 **before stopping the panel**. Download/checksum errors cancel the update. It then backs up source and state; update failures trigger an attempted rollback. A checksum from the same release is not an independent signature. `--source FOLDER` remains available for reviewed local builds.
@@ -43,11 +46,11 @@ The updater fetches the latest stable release and verifies SHA-256 **before stop
 ## Useful commands
 
 ```bash
-sudo bash /opt/amnezia-control/scripts/status.sh
-sudo systemctl status amnezia-control
-sudo journalctl -u amnezia-control -n 80 --no-pager
-sudo bash /opt/amnezia-control/scripts/reset-password.sh
-sudo bash /opt/amnezia-control/scripts/backup.sh
+bash /opt/amnezia-control/scripts/status.sh
+systemctl status amnezia-control
+journalctl -u amnezia-control -n 80 --no-pager
+bash /opt/amnezia-control/scripts/reset-password.sh
+bash /opt/amnezia-control/scripts/backup.sh
 ```
 
 ## Operation and migration
@@ -59,7 +62,7 @@ Use Settings → Backups to download a portable backup and restore it into an em
 ## Removal
 
 ```bash
-sudo bash /opt/amnezia-control/scripts/uninstall.sh
+bash /opt/amnezia-control/scripts/uninstall.sh
 ```
 
 Keep an off-server backup before removal.
