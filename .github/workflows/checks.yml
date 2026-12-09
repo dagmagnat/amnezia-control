@@ -11,6 +11,7 @@ jobs:
       - run: python3 -m unittest discover -s tests -p 'test_*.py'
       - run: for file in scripts/*.sh; do bash -n "$file"; done
       - run: bash tests/test-health-check.sh
+      - run: bash tests/test-beta-upgrade.sh
       - run: node --test tests/test_panel_ui.mjs
       - name: Validate AS DNS and destination translation in isolated namespaces
         run: |

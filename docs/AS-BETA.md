@@ -1,8 +1,11 @@
 # Amnezia Control Beta — AZ WG / AZ AWG
 
-Устанавливайте Beta на **отдельный чистый VPS**. Установщик проверяет, что на
-сервере нет другой установки Amnezia Control. Для теста создайте новые подключения
-и клиентов. Стандартные WG/AWG-профили доступны вместе с выборочными.
+Установщик работает на чистом VPS и умеет обновлять существующую стабильную
+панель. Если панель уже установлена, он спросит **Upgrade the existing panel
+to Beta? [y/N]**. Ответ `y` создаёт резервную копию и запускает переход на
+Beta. Копии сохраняются в `/root/amnezia-control-backups/`.
+Клиенты, ключи, настройки и обычные WG/AWG-конфигурации сохраняются.
+AZ включается отдельно в «Настройки → AZ».
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/dagmagnat/amnezia-control/beta/scripts/install-beta.sh -o /tmp/ac-install-beta.sh
@@ -15,7 +18,7 @@ sudo bash /tmp/ac-install-beta.sh
 sudo bash /opt/amnezia-control/scripts/update.sh
 ```
 
-Установку можно выполнить и из проверенного архива Beta. Распакуйте его и
+Чистую установку можно выполнить и из проверенного архива Beta. Распакуйте его и
 запустите `sudo bash scripts/install.sh --source "$PWD"` из каталога исходников.
 Сумма архива опубликована в `SHA256SUMS` рядом с архивом.
 

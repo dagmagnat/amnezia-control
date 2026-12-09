@@ -138,7 +138,7 @@ def summary():
         as_status = as_profiles.export_status(con)
     return jsonify(clients=clients,profiles=profiles,events=events,panel=panel,
                    capabilities={'wireguard':bool(shutil.which('wg')),'amneziawg':bool(shutil.which('awg')),'generations':GENERATIONS,'client_versions':CLIENT_VERSIONS},
-                   as_status=as_status,version='0.7.8-beta.5')
+                   as_status=as_status,version='0.7.8-beta.6')
 
 @app.get('/api/warp')
 @auth
@@ -453,9 +453,10 @@ def settings():
             dns = client_dns.validate(client_dns.config(con) | {
                 name: data[name] for name in client_dns.DEFAULTS if name in data
             }, [dict(row) for row in con.execute('SELECT * FROM profiles')])
-            import as_profiles
-            if dns['dns_internal'] in as_profiles.DNS or any(server in as_profiles.DNS for server in dns['dns_upstreams'].split(', ')):
-                raise Problem('These DNS addresses are reserved for AZ profiles')
+            if state.value(con, 'as_activated') == '1':
+                import as_profiles
+                if dns['dns_internal'] in as_profiles.DNS or any(server in as_profiles.DNS for server in dns['dns_upstreams'].split(', ')):
+                    raise Problem('These DNS addresses are reserved for AZ profiles')
             if dns['dns_internal'] and os.name == 'posix':
                 if not shutil.which('dnsmasq'):
                     raise Problem('Install the internal DNS service with scripts/setup-dns.sh first', 503)

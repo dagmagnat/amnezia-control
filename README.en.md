@@ -19,7 +19,7 @@ The installer asks for language, credentials, port and panel address. Initial in
 
 ## Beta installation
 
-**AZ** adds selective WG/AWG profiles. Use a separate test server. [Beta installation and verification](docs/AS-BETA.md).
+**AZ** adds selective WG/AWG profiles. The installer asks before upgrading an existing panel and creates a backup. [Beta installation and verification](docs/AS-BETA.md).
 
 ## Updates
 
