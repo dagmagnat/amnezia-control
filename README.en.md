@@ -29,7 +29,7 @@ curl -fsSL https://raw.githubusercontent.com/dagmagnat/amnezia-control/beta/scri
 bash /tmp/ac-install-beta.sh
 ```
 
-[Testing instructions](https://github.com/dagmagnat/amnezia-control/blob/beta/docs/AS-BETA.md).
+[Testing instructions](https://github.com/dagmagnat/amnezia-control/blob/beta/docs/AS-BETA.md) · [AZ setup on OpenWrt (Russian)](https://github.com/dagmagnat/amnezia-control/blob/beta/docs/OPENWRT-AZ.md).
 
 ## Updates
 
