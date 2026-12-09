@@ -29,7 +29,37 @@ curl -fsSL https://raw.githubusercontent.com/dagmagnat/amnezia-control/beta/scri
 bash /tmp/ac-install-beta.sh
 ```
 
-[Инструкция по проверке](https://github.com/dagmagnat/amnezia-control/blob/beta/docs/AS-BETA.md) · [Настройка AZ на OpenWrt](https://github.com/dagmagnat/amnezia-control/blob/beta/docs/OPENWRT-AZ.md).
+[Инструкция по проверке Beta](https://github.com/dagmagnat/amnezia-control/blob/beta/docs/AS-BETA.md).
+
+## Настройка AZ на роутере OpenWrt
+
+В Amnezia Control Beta выберите **Настройки → AZ → Все домены, кроме российских** и скачайте профиль через **Открыть AZ**.
+
+1. Импортируйте профиль в AmneziaWG на роутере. Включите **Route Allowed IPs** и оставьте **Use default gateway** выключенным.
+2. Назначьте интерфейсу отдельную зону файрвола с **Masquerading**. Разрешите пересылку из `lan` в зону VPN и сохраните `lan → wan`.
+3. В LuCI откройте **Сеть → DHCP and DNS → Forwards** и добавьте три строки.
+
+   ```text
+   10.77.0.53
+   10.77.0.54
+   /ВАШ_Endpoint/АДРЕС_WAN_DNS
+   ```
+
+   Укажите домен из `Endpoint` без порта и IPv4 DNS, доступный через WAN. DNS для WAN можно посмотреть в секции `# Interface wan` командой `cat /tmp/resolv.conf.d/resolv.conf.auto`.
+4. В **Resolv & Hosts Files** включите **Ignore resolv file** и нажмите **Save & Apply**. Устройства в LAN должны получать DNS роутера автоматически.
+
+При обрыве VPN для ручного переключения замените два адреса AZ в **Forwards** на WAN DNS. После восстановления туннеля верните адреса AZ.
+
+### Автоматическое переключение DNS на OpenWrt
+
+Если хотите, чтобы роутер переключался на WAN DNS сам, выполните команды по SSH **на роутере OpenWrt** от имени `root`. Подставьте WAN DNS, домен из `Endpoint` и имя VPN-интерфейса.
+
+```sh
+wget -O /tmp/openwrt-az-dns-failover.sh 'https://raw.githubusercontent.com/dagmagnat/amnezia-control/beta/tools/openwrt/az-dns-failover.sh' &&
+  sh /tmp/openwrt-az-dns-failover.sh 'АДРЕС_WAN_DNS' 'ВАШ_Endpoint' 'awg1'
+```
+
+[Полная инструкция OpenWrt с проверкой DNS](docs/OPENWRT-AZ.md).
 
 ## Обновление
 
