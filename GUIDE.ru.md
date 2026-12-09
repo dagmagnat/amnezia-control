@@ -153,10 +153,12 @@ SSH, web-панель и локальный трафик сервера сохр
 
 Сначала загрузите **содержимое архива** в корень репозитория GitHub, а не один ZIP-файл. После публикации обновлённого кода на чистом VPS:
 
+Выполняйте команды установки и обновления от имени `root`. Если на минимальном Debian отсутствует `curl`, установите его командой `apt-get update && apt-get install -y curl ca-certificates`.
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/dagmagnat/amnezia-control/main/scripts/install.sh -o /tmp/ac-install.sh
 sed -i 's/\r$//' /tmp/ac-install.sh
-sudo bash /tmp/ac-install.sh
+bash /tmp/ac-install.sh
 ```
 
 Установщик предлагает `1) Русский (Russian)` или `2) English (Английский)`, запрашивает администратора и повтор пароля, порт панели, IP/домен. Выбирать один VPN при установке не нужно: устанавливаются оба движка и создаются два профиля.
@@ -171,7 +173,7 @@ sudo bash /tmp/ac-install.sh
 Установка из распакованного архива:
 
 ```bash
-sudo bash ./scripts/install.sh --source "$(pwd)"
+bash ./scripts/install.sh --source "$(pwd)"
 ```
 
 Само наличие открытой страницы не означает успешного VPN. Проверьте handshake клиента и доступ в Интернет.
@@ -212,7 +214,7 @@ Go загружается с `go.dev`; SHA256 сверяется с метада
 ```bash
 curl -fsSL https://raw.githubusercontent.com/dagmagnat/amnezia-control/main/scripts/update.sh -o /tmp/ac-update.sh
 sed -i 's/\r$//' /tmp/ac-update.sh
-sudo bash /tmp/ac-update.sh
+bash /tmp/ac-update.sh
 ```
 
 Updater клонирует релиз во временную папку; `git pull` поверх локальных исправлений не используется. До изменения сохраняются код, база и конфигурации в `/root/amnezia-control-backups/ДАТА/`. При ошибке запуска выполняется восстановление предыдущих кода и данных. Настройки Nginx (ваш IP:порт) и серверные ключи сохраняются. Пакеты, установленные в ходе обновления, автоматически не откатываются.
@@ -220,7 +222,7 @@ Updater клонирует релиз во временную папку; `git p
 Из локальной распакованной версии:
 
 ```bash
-sudo bash ./scripts/update.sh --source "$(pwd)"
+bash ./scripts/update.sh --source "$(pwd)"
 ```
 
 Обновление добавляет поля в старую SQLite, принимает существующий `awg0/wg0`, сохраняет серверную пару ключей и клиентов. Для старых peer без сохранённого приватного ключа новое скачивание невозможно: продолжайте использовать исходный клиентский файл или импортируйте его. Если серверная конфигурация отсутствует, автоматическое принятие интерфейса невозможно — сохраните данные и проверьте журнал.
