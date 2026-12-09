@@ -1,14 +1,129 @@
 "use strict";
+
 (() => {
-const $=s=>document.querySelector(s),dialog=$('#loginDialog'),form=$('#publicLoginForm'),error=$('#loginError'),button=$('#submitLogin');
-let lang;try{lang=localStorage.getItem('ac-language');}catch(_){}lang=lang==='en'?'en':'ru';
-const ru=Object.fromEntries([...document.querySelectorAll('[data-i18n]')].map(el=>[el.dataset.i18n,el.textContent]));
-const en={nav:'How it works',signIn:'Sign in ↗',eyebrow:'NOTES ON THE DIGITAL WORLD',titleOne:'The internet,',titleTwo:'a little closer.',intro:'Behind every website is a small journey of data. Discover how addresses, networks and servers connect us to one another.',explore:'Follow the journey',caption:'From a single click to the whole world',visualLabel:'THE ANATOMY OF A REQUEST',device:'Your device',network:'Network',server:'Server',visualBottom:'Millions of routes. One network.',basicsTitle:'One big network. Three simple ideas.',reading:'READING · 2 MINUTES',dnsTitle:'Everything has an address',dnsText:'A domain is a human-readable website name. DNS helps find its corresponding IP address so your device knows where to send a request.',routeTitle:'Data follows routes',routeText:'Information is divided into packets. Routers pass them between networks, choosing the next step towards their destination.',webTitle:'A website is a conversation',webText:'Your browser requests a page and a server responds. HTTPS encrypts the exchange and lets your browser verify the server’s identity.',footer:'Complex things, simply explained.',toTop:'Back to top ↑',loginTitle:'Welcome back',loginIntro:'Sign in to your account to continue.',username:'Username',password:'Password',continue:'Sign in to your account'};
-function translate(){document.documentElement.lang=lang;document.title=lang==='en'?'Atlas — understanding the internet':'Atlas — как устроен интернет';document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=(lang==='en'?en:ru)[el.dataset.i18n]);$('#languageToggle').textContent=lang==='ru'?'EN':'RU';$('#closeLogin').ariaLabel=lang==='ru'?'Закрыть':'Close';$('.network-visual').ariaLabel=lang==='ru'?'Путь данных: устройство, сеть, сервер':'Data journey: device, network, server';$('.site-header nav').ariaLabel=lang==='ru'?'Навигация':'Navigation';}
-$('#languageToggle').onclick=()=>{lang=lang==='ru'?'en':'ru';try{localStorage.setItem('ac-language',lang);}catch(_){}error.textContent='';translate();};
-$('#openLogin').onclick=()=>{error.textContent='';dialog.showModal();};$('#closeLogin').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{form.password.value='';error.textContent='';});
-dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}});
-async function json(url,options={}){const response=await fetch(url,{...options,credentials:'same-origin',cache:'no-store'});const data=await response.json();if(!response.ok){const err=new Error();err.status=response.status;throw err;}return data;}
-form.onsubmit=async event=>{event.preventDefault();if(button.disabled)return;button.disabled=true;error.textContent='';button.textContent=lang==='ru'?'Проверяем…':'Signing in…';const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);try{const me=await json('/api/me',{signal:controller.signal});await json('/api/login',{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json','X-CSRF-Token':me.csrf},body:JSON.stringify({username:form.username.value,password:form.password.value})});form.password.value='';window.location.replace('/');}catch(err){error.textContent=err.status===401?(lang==='ru'?'Неверный логин или пароль.':'Invalid username or password.'):err.status===429?(lang==='ru'?'Слишком много попыток. Повторите через 5 минут.':'Too many attempts. Try again in 5 minutes.'):(lang==='ru'?'Не удалось войти. Проверьте соединение и повторите.':'Unable to sign in. Check your connection and try again.');form.password.value='';form.password.focus();}finally{clearTimeout(timer);button.disabled=false;button.textContent=(lang==='en'?en:ru).continue;}};
-translate();
+  const dialog = document.querySelector('#loginDialog');
+  const form = document.querySelector('#publicLoginForm');
+  const error = document.querySelector('#loginError');
+  const submit = document.querySelector('#submitLogin');
+  const openLogin = document.querySelector('#openLogin');
+  const closeLogin = document.querySelector('#closeLogin');
+  const languageToggle = document.querySelector('#languageToggle');
+  const nav = document.querySelector('.site-header nav');
+  const labels = [...document.querySelectorAll('[data-i18n]')];
+
+  const ru = Object.fromEntries(labels.map(label => [label.dataset.i18n, label.textContent]));
+  const en = {
+    nav: 'How it works',
+    signIn: 'Sign in',
+    titleOne: 'How the',
+    titleTwo: 'internet works',
+    intro: 'What happens when you open a website? Follow a request from your browser to the server and back.',
+    explore: 'Explore the basics',
+    mapTitle: 'A request’s journey',
+    device: 'Browser',
+    network: 'Network',
+    server: 'Server',
+    response: 'Server response',
+    basicsTitle: 'What happens along the way',
+    dnsTitle: 'The browser finds the address',
+    dnsText: 'You enter a website’s name. DNS helps the browser find the IP address that should receive the request.',
+    routeTitle: 'The network delivers the packets',
+    routeText: 'The request travels in small packets. Routers pass them between networks until they reach the destination.',
+    webTitle: 'The server responds',
+    webText: 'Your browser receives the page. HTTPS encrypts the exchange and helps verify the website’s identity.',
+    toTop: 'Back to top ↑',
+    loginTitle: 'Sign in to your account',
+    username: 'Username',
+    password: 'Password',
+    continue: 'Sign in'
+  };
+
+  let lang = 'ru';
+  try {
+    if (localStorage.getItem('ac-language') === 'en') lang = 'en';
+  } catch (_) {}
+
+  function translate() {
+    document.documentElement.lang = lang;
+    document.title = lang === 'ru' ? 'Atlas — как устроен интернет' : 'Atlas — how the internet works';
+    const copy = lang === 'ru' ? ru : en;
+    labels.forEach(label => { label.textContent = copy[label.dataset.i18n]; });
+    languageToggle.textContent = lang === 'ru' ? 'EN' : 'RU';
+    languageToggle.setAttribute('aria-label', lang === 'ru' ? 'Switch to English' : 'Переключить на русский');
+    closeLogin.setAttribute('aria-label', lang === 'ru' ? 'Закрыть' : 'Close');
+    nav.setAttribute('aria-label', lang === 'ru' ? 'Навигация' : 'Navigation');
+  }
+
+  languageToggle.addEventListener('click', () => {
+    lang = lang === 'ru' ? 'en' : 'ru';
+    try { localStorage.setItem('ac-language', lang); } catch (_) {}
+    error.textContent = '';
+    translate();
+  });
+  openLogin.addEventListener('click', () => dialog.showModal());
+  closeLogin.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => {
+    form.elements.password.value = '';
+    error.textContent = '';
+  });
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const { left, right, top, bottom } = dialog.getBoundingClientRect();
+    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) dialog.close();
+  });
+
+  async function json(url, options) {
+    const response = await fetch(url, { ...options, credentials: 'same-origin', cache: 'no-store' });
+    if (!response.ok) {
+      const error = new Error();
+      error.status = response.status;
+      throw error;
+    }
+    return response.json();
+  }
+
+  const loginErrors = {
+    ru: {
+      401: 'Неверный логин или пароль.',
+      429: 'Слишком много попыток. Повторите через 5 минут.',
+      default: 'Не удалось войти. Проверьте соединение и повторите.'
+    },
+    en: {
+      401: 'Invalid username or password.',
+      429: 'Too many attempts. Try again in 5 minutes.',
+      default: 'Unable to sign in. Check your connection and try again.'
+    }
+  };
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    submit.disabled = true;
+    error.textContent = '';
+    submit.textContent = lang === 'ru' ? 'Проверяем…' : 'Signing in…';
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      const me = await json('/api/me', { signal: controller.signal });
+      await json('/api/login', {
+        method: 'POST',
+        signal: controller.signal,
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf },
+        body: JSON.stringify({ username: form.elements.username.value, password: form.elements.password.value })
+      });
+      form.elements.password.value = '';
+      window.location.replace('/');
+    } catch (failure) {
+      const messages = loginErrors[lang];
+      error.textContent = messages[failure.status] || messages.default;
+      form.elements.password.value = '';
+      form.elements.password.focus();
+    } finally {
+      clearTimeout(timer);
+      submit.disabled = false;
+      submit.textContent = (lang === 'ru' ? ru : en).continue;
+    }
+  });
+
+  translate();
 })();

@@ -97,7 +97,10 @@ class ApiTests(unittest.TestCase):
             with self.client.get(path) as response: self.assertEqual(response.status_code,200,path)
         for path in ['/app.js.backup','/index.html.backup','/unknown.html','/../backend/app.py']:
             self.assertEqual(visitor.get(path).status_code,404,path)
-        with self.client.get('/') as response: self.assertIn('appShell',response.text)
+        with visitor.get('/') as response: self.assertIn('href="/public-icon.svg?',response.text)
+        with self.client.get('/') as response:
+            self.assertIn('appShell',response.text)
+            self.assertIn('href="/favicon.svg?',response.text)
         self.assertEqual(visitor.get('/api/summary').status_code,401)
         self.assertEqual(visitor.get('/api/backup').status_code,401)
 
