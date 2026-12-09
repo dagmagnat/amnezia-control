@@ -19,7 +19,7 @@ sudo bash /tmp/ac-install.sh
 
 ## Установка Beta
 
-AS Beta добавляет выборочные профили WireGuard и AmneziaWG. Устанавливайте на отдельный чистый тестовый VPS.
+AS Beta добавляет выборочные профили WireGuard и AmneziaWG. Установщик поддерживает чистую установку и предлагает обновить существующую стабильную панель. При переходе он создаёт резервную копию и сохраняет клиентов и настройки.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/dagmagnat/amnezia-control/beta/scripts/install-beta.sh -o /tmp/ac-install-beta.sh

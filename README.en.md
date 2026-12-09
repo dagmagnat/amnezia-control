@@ -19,7 +19,7 @@ The installer asks for language, credentials, port and panel address. Initial in
 
 ## Beta installation
 
-AS Beta adds selective WireGuard and AmneziaWG profiles. Install it on a separate clean test VPS.
+AS Beta adds selective WireGuard and AmneziaWG profiles. The installer supports fresh setups and prompts before upgrading an existing stable panel. It backs up and preserves the existing clients and settings.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/dagmagnat/amnezia-control/beta/scripts/install-beta.sh -o /tmp/ac-install-beta.sh
