@@ -1,0 +1,22 @@
+{
+  "id": "/account",
+  "name": "Amnezia Control",
+  "short_name": "Amnezia Control",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#111722",
+  "theme_color": "#111722",
+  "icons": [
+    {
+      "src": "/account-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/account-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
