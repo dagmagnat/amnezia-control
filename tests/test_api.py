@@ -83,6 +83,27 @@ class ApiTests(unittest.TestCase):
         self.assertFalse(self.client.get('/api/me').json['authenticated'])
         with state.connection() as con:
             self.assertEqual(con.execute('SELECT count(*) FROM clients').fetchone()[0],0)
+    def test_home_screen_shortcuts(self):
+        from PIL import Image
+        visitor=web.app.test_client()
+        self.assertEqual(visitor.get('/account.webmanifest').status_code,401)
+        for client,key,name in [(visitor,'site','Atlas'),(self.client,'account','Amnezia Control')]:
+            with client.get('/') as page:
+                self.assertIn(f'apple-mobile-web-app-title" content="{name}"',page.text)
+                self.assertIn(f'rel="apple-touch-icon" sizes="180x180" href="/{key}-180.png"',page.text)
+                self.assertIn(f'crossorigin="use-credentials" href="/{key}.webmanifest"',page.text)
+            with client.get(f'/{key}.webmanifest') as response:
+                manifest=json.loads(response.data)
+                self.assertEqual(manifest['name'],name)
+                self.assertEqual(manifest['start_url'],'/')
+                self.assertEqual([i['src'] for i in manifest['icons']],[f'/{key}-{s}.png' for s in (192,512)])
+            for size in (180,192,512):
+                with visitor.get(f'/{key}-{size}.png') as icon:
+                    self.assertEqual(icon.mimetype,'image/png')
+                    with Image.open(io.BytesIO(icon.data)) as image:
+                        self.assertEqual(image.size,(size,size))
+                        image.verify()
+
     def test_public_landing_and_private_panel_assets(self):
         visitor=web.app.test_client()
         for path in ['/', '/index.html', '/public.css', '/public.js', '/public-icon.svg', '/favicon.ico']:

@@ -536,12 +536,15 @@ def spa(path):
     # Public content is an explicit allowlist. Never expose panel source or backup
     # files to a guest merely because they exist in the static directory.
     public={'index.html','public.css','public.js','public-icon.svg'}
+    # Home screen launchers can fetch PNGs outside the browser session.
+    public.update({'site-180.png','site-192.png','site-512.png','site.webmanifest',
+                   'account-180.png','account-192.png','account-512.png'})
     if path in public: return send_from_directory(DIST,path)
     with state.connection() as con:
         valid=bool(session.get('user') and session.get('revision','0')==state.value(con,'auth_revision','0'))
     if not path: return send_from_directory(DIST,'panel.html' if valid else 'index.html')
     if path=='favicon.ico' and not valid: return send_from_directory(DIST,'public-icon.svg')
-    if path in {'panel.html','app.js','styles.css','favicon.ico','favicon.svg'}:
+    if path in {'panel.html','app.js','styles.css','favicon.ico','favicon.svg','account.webmanifest'}:
         if not valid: raise Problem('Please sign in',401)
         return send_from_directory(DIST,path)
     abort(404)
