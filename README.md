@@ -104,4 +104,4 @@ bash /opt/amnezia-control/scripts/uninstall.sh
 
 Перед удалением сохраните копию вне VPS.
 
-[Подробное руководство](GUIDE.ru.md) · [История версий](RELEASE-HISTORY.ru.md) · [Релизы](https://github.com/dagmagnat/amnezia-control/releases) · [WARP](docs/WARP-RU.md)
+[Подробное руководство](GUIDE.ru.md) · [Эксплуатация AmneziaWG](docs/AWG-OPERATIONS-RU.md) · [История версий](RELEASE-HISTORY.ru.md) · [Релизы](https://github.com/dagmagnat/amnezia-control/releases) · [WARP](docs/WARP-RU.md)
